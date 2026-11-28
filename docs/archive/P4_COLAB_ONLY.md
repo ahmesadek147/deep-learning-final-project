@@ -1,132 +1,63 @@
-# P4-only Colab guide — CUB-200 scratch CNNs
+# P4 Colab guide — CUB-200 residual CNN continuation
 
-**Scope guarantee:** The overlay **adds** P4-owned files and does not modify
-the existing `simple_cnn.py`, P1 shared trainer/CLI, P2 data/metrics/splits,
-P3 augmentation/Grad-CAM, or P5 transfer code. `SimpleCNN` remains baseline.
-The overlay is based on team-main commit `ddc2587`. Do not combine with the
-earlier broad integrated ZIP.
+## Completed 40-epoch grid search
 
-1. In Colab, select **Runtime > Change runtime type > T4 GPU**.
-2. Run Cell 1, upload the P4-only overlay in Cell 2, then test in Cell 3.
-3. Request the P2 split manifest before training. P4 must use P2's split;
-   this overlay doesn't create or change one.
+P4 compared four Residual CNN configurations implemented in
+[`src/models/p4_variants.py`](../src/models/p4_variants.py).
+The grid tested depths 4 and 5 with starting widths 24 and 32.
+Each trial trained from scratch for 40 epochs using a learning rate of
+0.001, weight decay of 0.0001, and the team's v2 train/validation split
+with seed 42.
 
-## Cell 1 — fresh team clone
+Trial 04, with depth 5 and width 32, achieved the highest validation
+macro-F1. At epoch 40, it reached **31.92% validation accuracy** and
+**30.13% validation macro-F1**. See the
+[40-epoch grid report](P4_GRID_DEPTH_WIDTH_RESULTS.md) for all four trials.
 
-```python
-%cd /content
-!git clone https://github.com/ahmesadek147/deep-learning-final-project.git cub-team
-%cd /content/cub-team
-!git checkout ddc2587
-!python -m pip install -q -r requirements.txt
-!nvidia-smi
-```
+## Trial 04 continuation to 120 epochs
 
-Start from a fresh runtime; if `cub-team` already exists, don't clone on top.
+**Status:** In progress. Results will be added after training finishes.
 
-## Cell 2 — install only new P4 files
+The continuation restores trial 04's epoch-40 checkpoint, including its
+optimizer and learning-rate scheduler state. It trains the selected
+architecture for 80 additional epochs, through epoch 120. The four-trial
+grid remains a 40-epoch comparison.
 
-```python
-from google.colab import files
-from pathlib import Path
-from zipfile import ZipFile
+The run uses the original split assignments and augmentation settings.
+The final checkpoint is selected by validation macro-F1 across epochs
+1–120, with ties broken by higher validation accuracy and then lower
+validation loss. The official test set is excluded from checkpoint selection.
 
-uploaded = files.upload()  # select P4_Only_Colab_Overlay.zip
-overlay = Path("P4_Only_Colab_Overlay.zip")
-assert overlay.name in uploaded
-repo = Path.cwd().resolve()
-with ZipFile(overlay) as z:
-    for member in z.namelist():
-        target = (repo / member).resolve()
-        if not target.is_relative_to(repo) or target.exists():
-            raise RuntimeError(f"Unsafe or existing path: {member}")
-    z.extractall(repo)
-print("P4-only new files installed")
-```
+## Run in Google Colab
 
-## Cell 3 — offline P4 tests
+1. Open the
+   [trial 04 continuation notebook](../notebooks/p4_trial04_continuation_120.ipynb)
+   and select a GPU runtime.
+2. Run setup and mount Google Drive. Use the original project and checkpoint
+   archives, `deep-learning-final-project-main.zip` and
+   `P4_Grid_DepthWidth40_COMPLETE.zip`. The notebook prompts for missing ZIPs.
+3. Run the verification cell to check the shared split, exact duplicate groups,
+   and the trial 04 checkpoint.
+4. Run the training cell with `TRIALS = [4]`. The first continuation starts at
+   epoch 41. After a disconnect, rerun setup and verification, then resume
+   training from the last checkpoint saved to `My Drive/P4_DW120`.
+5. Run the final evaluation summary cell after trial 04 reaches epoch 120.
 
-```python
-!python -m pytest -q tests/test_p4_scoped.py
-!python -m src.training.p4_experiments --help
-```
+## Results
 
-## Cell 4 — P2's shared split manifest
+| Metric | Value |
+|---|---:|
+| Best validation macro-F1 through epoch 40 | 30.13% |
+| Best validation macro-F1 through epoch 120 | Pending |
+| Validation accuracy at the selected checkpoint | Pending |
+| Selected checkpoint epoch | Pending |
+| Validation macro-F1 at epoch 120 | Pending |
 
-P2 must provide `outputs/splits/cub_train_val_v2_seed42.json` from the team's
-existing `src.data.build_split_manifest` script, placed at that relative path.
-It is generated using only `Multimodal-Fatima/CUB_train`. If P2 has not
-created it, coordinate with P2 instead of silently switching splitting methods.
+After the run, add the summary CSV, training curves, epoch history, saved
+configuration, continuation record, and data verification record to
+`docs/p4_trial04_continuation_120/`. Keep model checkpoints on Google Drive
+and link the selected checkpoint from the project README.
 
-```python
-from pathlib import Path
-manifest = Path("outputs/splits/cub_train_val_v2_seed42.json")
-assert manifest.is_file(), "Get the P2 split manifest first"
-print("Found", manifest)
-```
-
-## Cell 5 — safe one-epoch smoke test
-
-```python
-!python -m src.training.p4_experiments train \
-  --config configs/p4_architecture.yaml --run-id p4_smoke \
-  --epochs 1 --max-train-samples 32 --max-val-samples 32
-```
-
-Do not cite smoke-test accuracy in the report: 32 samples cannot cover 200
-classes. If this fails, stop and send the error before long training.
-
-## Cell 6 — P4 architecture comparison (3 × 10 epochs)
-
-```python
-!python -m src.training.p4_experiments architectures \
-  --config configs/p4_architecture.yaml
-```
-
-This fairly compares baseline SimpleCNN, delayed-pooling CNN and residual CNN
-on the same data, seed, augmentation, LR, weight decay and epoch budget.
-
-## Cell 7 — verified residual-CNN Grid Search (4 × 40 epochs)
-
-```python
-!python -m src.training.p4_experiments grid \
-  --config configs/p4_grid.yaml \
-  --output-root outputs/p4_grid_depth_width40 \
-  --run-id p4_residual_dw40
-```
-
-Searches **residual CNN depth [4, 5] × width [24, 32]**, at fixed learning
-rate **0.001** and weight decay **0.0001**, with 40 epochs per trial.
-This reproduces the completed Kaggle architecture grid. Do **not** use
-`--winner-from` here: the model family is intentionally fixed to residual CNN.
-The completed evidence identifies trial 04 (depth 5, width 32) as winner
-(31.92% validation accuracy, 30.13% macro-F1 at epoch 40).
-
-## Cell 8 — final scratch training (up to 80 epochs)
-
-```python
-!python -m src.training.p4_experiments final \
-  --config configs/p4_final.yaml \
-  --winner-from outputs/p4_grid_depth_width40/search/p4_residual_dw40_selection.json \
-  --run-id p4_final
-```
-
-For interrupted architecture/grid studies, rerun their **same** command with
-`--resume`. Final training uses `ReduceLROnPlateau` and patience-20 early
-stopping. Selection is by best validation macro-F1, then validation accuracy.
-No official test data is touched for selection.
-
-## Evidence to save
-
-Download `outputs/p4_scoped/` to Drive after each stage: best/last checkpoints,
-`epochs.csv`, training curves, `result.json`, and the Grid Search summary CSVs
-and selection JSON. MLflow is configured as `P4_Scratch` in the local
-`outputs/p4_mlflow.db`. Also retain the P2 split manifest and its SHA-256.
-Write your P4 report with `P4_REPORT_TEMPLATE.md`, and **share results** with
-P1/P2/P3/P5 without editing any of their code.
-
-Time note: the optional architecture pilot (3×10), verified grid (4×40), and
-fresh final stage (up to 80) total **270 training epochs** if all are rerun.
-The verified grid is **already complete**: reuse its saved results/checkpoints
-instead of rerunning it unless reproducibility testing requires a fresh run.
-The independent 100-epoch AdamW/cosine experiment is not part of this grid.
+Use the training and validation curves to discuss overfitting. Report the
+selected checkpoint's metrics alongside the epoch-120 metrics so readers
+can see whether performance improved or declined after the selected epoch.
