@@ -1,0 +1,30 @@
+{
+  "source_run": "/content/p4_dw120_workspace/P4_Grid_DepthWidth40/runs/p4_residual_dw40-trial-04",
+  "source_hashes": {
+    "config.json": "e779deb817ef73b174ca1860078e4753dae07dc077b6fd930520fd48183ab910",
+    "last.pth": "7f736a721564ef2f08ee4618c55285051aaf85e542f88beb894fb6bab6e7fa40",
+    "best_model.pth": "609513fd50a517dcf512adf7e65214880685f2d3a307392aefaad28211f716d1"
+  },
+  "parent_epoch": 40,
+  "original_epoch_cap": 40,
+  "new_epoch_cap": 120,
+  "config_hash": "0dccfa71b8a9eb625d67106a63620644595b24f421bd1e4d2a9284857bf0adf0",
+  "code_hashes": {
+    "src/models/p4_variants.py": "bf2e54311b0b7d2ccf7f693f3d15cc3074664b60856f1ca1f3e5f039a9231edc",
+    "src/training/p4_experiments.py": "490e1d61fe6d190e19f6ff1f3ffb6c2aed0fab6ab5c8c3511864c36ac389277b",
+    "src/training/trainer.py": "522e7c68605f81021619e55ca424c031c9cb9ad5f1b294284671be19e884fbb1",
+    "src/dataset.py": "3b1c99ed18a25f557643ff64b697dec8f978a30eced07fd93607cb5fc9e49cab",
+    "src/data/splits.py": "e7530b71e3e41f9f5fbca727418ca916e6db5bd901eb3326de8a5f2e3ec01547",
+    "src/data/augmentation.py": "e86da56af5282c98bef99e9bcd70c16f79f1b3073f55395f38ebc198e68fb19a",
+    "src/models/simple_cnn.py": "476424bfbcc80ca53961060f54161be83677610d151b960ff540a7082c336d63",
+    "src/training/p4_continue.py": "8306a7c2c7d080387c3ea907b18ec5e8ea73804c674fc9337e5886516a4df6a2"
+  },
+  "manifest_path": "/content/p4_dw120_workspace/deep-learning-final-project-main/outputs/splits/cub_train_val_v2_seed42.json",
+  "manifest_sha256": "8f761ce564db71a32dfa8549210a66fc4cbfec282018609fa5709707298713eb",
+  "torch_version_at_fork": "2.14.1+cu130",
+  "changed_training_settings": [
+    "epochs"
+  ],
+  "historical_code_and_manifest_hashes_available": false,
+  "note": "Source code/manifest hashes were not saved by the original runner; these bind continuation from now onward."
+}
