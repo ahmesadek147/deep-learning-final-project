@@ -73,5 +73,6 @@ The official test labels were held out of grid and checkpoint selection. The pre
 - The model and experiment runner are in `src/models/p4_variants.py` and `src/training/p4_experiments.py`. The continuation entry point is `src/training/p4_continue.py`.
 - The original results archive is `P4_Grid_DepthWidth40_COMPLETE.zip`. Its SHA-256 is `0daef393bae3ac1a6e20d38b6c25ed95cedfcc69d34573382097d4e30a9e9f24`. The grid CSV and trial result files agree on the selected epochs and validation metrics.
 - The original P2 manifest file SHA-256 is `8f761ce564db71a32dfa8549210a66fc4cbfec282018609fa5709707298713eb`. Its internally stored manifest hash is `6b003471157d8245087172e0792843b2413d0e8e5c5529f2ce534d82bb1925b2`.
-
+- [Trial 04 selected checkpoint — epoch 101](https://drive.google.com/file/d/1T4B7PfKdT0hgUaEF0W6TWcCVG5j8J9sc/view?usp=drive_link) achieved 48.12% validation macro-F1 and 49.08% validation accuracy.
+  
 The study uses one split and one seed. Only Trial 04 ran beyond epoch 40, so the longer run measures improvement within that architecture. The earlier 100-epoch residual and cosine-schedule experiments used different training settings and are outside this comparison.
