@@ -1,6 +1,8 @@
-# P4 — Scratch Residual CNN: Depth × Width Grid Search and Mixup/CutMix Training
+# P4 — Scratch CNN: Architecture Comparison, Depth × Width Grid Search and Mixup/CutMix Training
 
 ## Results summary
+
+A 10-epoch architecture comparison selected the **residual CNN** over a baseline SimpleCNN and a delayed-pooling CNN (3.54% vs 3.00% and 1.96% validation macro-F1).
 
 The grid compared four Residual CNN configurations trained from scratch for 40 epochs each. Trial 04 (depth 5, base width 32) won the grid with **30.13% validation macro-F1** and **31.92% validation accuracy** at epoch 40. On the official test split, this epoch-40 checkpoint reached **32.69% accuracy** and **32.45% macro-F1**.
 
@@ -27,6 +29,22 @@ The winning architecture was then retrained from scratch for 260 epochs with Mix
 | Checkpoint selection | Highest validation macro-F1, with ties broken by higher validation accuracy and then lower validation loss |
 
 Both stages used the same per-image training augmentation: random resized crops (scale 0.8–1.0), horizontal flips (probability 0.5), rotations up to 10°, brightness and contrast jitter (0.15), saturation jitter (0.1), hue jitter (0.01), and random erasing (probability 0.1).
+
+## Stage 0: architecture comparison (10 epochs)
+
+Three from-scratch designs were trained under identical conditions (same split, augmentation, AdamW with learning rate 0.001 and weight decay 0.0001, `ReduceLROnPlateau` on validation macro-F1, dropout 0.3, 10 epochs) to choose the architecture before tuning it. The delayed-pooling and residual variants both used depth 4 and base width 32 (`configs/p4_architecture.yaml`).
+
+| Trial | Architecture | Parameters | Best epoch | Val accuracy | Val macro-F1 | Val loss | Training time | Peak GPU memory |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `trial-01` | SimpleCNN (baseline) | 440,776 | 9 | 4.75% | 3.00% | 4.7001 | 10.7 min | 343 MB |
+| `trial-02` | Delayed-pooling CNN | 1,224,616 | 10 | 3.25% | 1.96% | 4.8297 | 12.0 min | 1,175 MB |
+| **`trial-03`** | **Residual CNN** | **1,268,680** | **10** | **5.92%** | **3.54%** | **4.6666** | **12.5 min** | **1,424 MB** |
+
+- **SimpleCNN:** three convolution–batch-norm–ReLU–max-pool blocks, a 256-channel convolution, global average pooling, dropout and a linear classifier.
+- **Delayed-pooling CNN:** stages of two 3×3 convolutions with batch norm; the first stage keeps full resolution and later stages downsample after both convolutions, so fine detail survives longer.
+- **Residual CNN:** the same stages plus a skip connection around each pair of convolutions (a 1×1 convolution where the channel count changes).
+
+The residual CNN ranked first and was selected. The delayed-pooling and residual networks differ by only 44,064 parameters, the 1×1 skip projections; without skip connections the deeper network trained slowest of the three, and with them it trained fastest. This is consistent with skip connections easing gradient flow through deeper networks. The residual CNN was also still improving at its last epoch. All scores are low after 10 epochs and the gaps are small (5.92% vs 4.75% is about 14 of 1,200 validation images), so the ranking is a short-budget signal rather than a definitive result.
 
 ## Stage 1: 40-epoch grid search
 
@@ -96,6 +114,7 @@ The official test labels were never used for grid selection, checkpoint selectio
 
 ## Evidence and reproducibility
 
+- The architecture comparison is in `outputs/p4_scoped/runs/p4_architectures-trial-01` to `-03` (config, `epochs.csv`, result and curves per trial) and `outputs/p4_scoped/search/` (trials CSV, selection JSON). Reproduce: `python -m src.training.p4_experiments architectures --config configs/p4_architecture.yaml`.
 - [40-epoch grid evidence](p4_grid_depth_width40/) contains the configurations, results, curves, and all 160 epoch records from the four completed trials. The `search/` directory includes the search summary CSV, selection JSON, and search state.
 - The epoch-40 official test result is in `outputs/P4_Unseen_Test_Results/` (`metrics.json`, `predictions.csv`, classification report). It was produced in Colab outside the `src.cli evaluate` command, so its file format differs from the other evaluation folders.
 - The 260-epoch run is in `outputs/p4_scoped/runs/p4_residual_mix260/`: `config.json`, `result.json`, the full `epochs.csv`, and the `loss.png`, `accuracy.png`, `macro_f1.png` and `learning_rate.png` curves.
@@ -104,6 +123,7 @@ The official test labels were never used for grid selection, checkpoint selectio
 - Reproduce the 260-epoch run from the repository root: `python -m src.training.p4_mixup --config configs/p4_mixup_260.yaml --output-root outputs/p4_scoped --run-id p4_residual_mix260` (add `--resume` to continue after a disconnect).
 - The original grid results archive is `P4_Grid_DepthWidth40_COMPLETE.zip`. Its SHA-256 is `0daef393bae3ac1a6e20d38b6c25ed95cedfcc69d34573382097d4e30a9e9f24`. The grid CSV and trial result files agree on the selected epochs and validation metrics.
 - The original P2 manifest file SHA-256 is `8f761ce564db71a32dfa8549210a66fc4cbfec282018609fa5709707298713eb`. Its internally stored manifest hash is `6b003471157d8245087172e0792843b2413d0e8e5c5529f2ce534d82bb1925b2`.
-- [Final model checkpoint — epoch 221](https://drive.google.com/file/d/129L_pA1xfkQG0vy-OwNageHnkGIDhDWg/view?usp=drive_link): 58.44% validation macro-F1, 60.72% official test accuracy.
+- [Final model checkpoint — epoch 221](https://drive.google.com/file/d/129L_pA1xfkQG0vy-OwNageHnkGIDhDWg/view?usp=drive_link
+): 58.44% validation macro-F1, 60.72% official test accuracy.
 
 The study uses one split and one seed. Stage 2 changes several training settings at once (Mixup/CutMix, label smoothing, schedule, and length), so it measures the combined effect of the new recipe rather than each change separately. The earlier 100-epoch residual and cosine-schedule experiments used different training settings and are outside this comparison.
