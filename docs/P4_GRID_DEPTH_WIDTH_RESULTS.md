@@ -1,10 +1,15 @@
-# P4 — Scratch Residual CNN: Depth × Width Grid Search and Trial 04 Continuation
+# P4 — Scratch Residual CNN: Depth × Width Grid Search and Mixup/CutMix Training
 
 ## Results summary
 
-The grid compared four Residual CNN configurations trained from scratch for 40 epochs each. Trial 04 (depth 5, base width 32) won the grid with **30.13% validation macro-F1** and **31.92% validation accuracy** at epoch 40.
+The grid compared four Residual CNN configurations trained from scratch for 40 epochs each. Trial 04 (depth 5, base width 32) won the grid with **30.13% validation macro-F1** and **31.92% validation accuracy** at epoch 40. On the official test split, this epoch-40 checkpoint reached **32.69% accuracy** and **32.45% macro-F1**.
 
-Trial 04 then resumed from its epoch-40 training state and completed 80 additional epochs. Its best validation macro-F1 was **48.12% at epoch 101**, a gain of **17.99 percentage points** over epoch 40. The selected checkpoint achieved **49.08% validation accuracy**. The complete epoch history runs through epoch 120.
+The winning architecture was then retrained from scratch for 260 epochs with Mixup/CutMix, label smoothing and a warmup + cosine learning-rate schedule. Its best checkpoint (epoch 221) reached **58.44% validation macro-F1** and **59.58% validation accuracy**. On the official test split, evaluated once with horizontal-flip test-time augmentation, it reached **60.72% accuracy** and **60.73% macro-F1**, a gain of **28.03 accuracy points** over the epoch-40 grid winner.
+
+| Model | Epochs | Val macro-F1 | Official test accuracy | Official test macro-F1 |
+|---|---:|---:|---:|---:|
+| Trial 04, grid winner | 40 | 30.13% | 32.69% | 32.45% |
+| **Trial 04 architecture + Mixup/CutMix (final)** | **260 (best: 221)** | **58.44%** | **60.72%** | **60.73%** |
 
 ## Experimental setup
 
@@ -16,20 +21,18 @@ Trial 04 then resumed from its epoch-40 training state and completed 80 addition
 | Development split | 4,794 training and 1,200 validation images |
 | Split protocol | P2 `stratified_group`, version `v2`, seed `42` |
 | Image size and batch size | 224 × 224 pixels and 16 images |
-| Optimizer and loss | AdamW and cross-entropy |
-| Initial learning rate and weight decay | 0.001 and 0.0001 |
-| Learning-rate schedule | `ReduceLROnPlateau` on validation macro-F1, factor 0.5, patience 5, minimum learning rate `1e-6` |
-| Grid search space | Depth {4, 5} × base width {24, 32} |
+| Optimizer | AdamW, initial learning rate 0.001, weight decay 0.0001 |
 | Fixed model settings | `max_channels=384`, `dropout=0.3`, `num_classes=200` |
-| Training budget | 40 epochs per grid trial, followed by 80 additional epochs for Trial 04 |
 | Early stopping and precision | Early stopping disabled and mixed precision enabled |
 | Checkpoint selection | Highest validation macro-F1, with ties broken by higher validation accuracy and then lower validation loss |
 
-Training augmentation used random resized crops (scale 0.8–1.0), horizontal flips (probability 0.5), rotations up to 10°, brightness and contrast jitter (0.15), saturation jitter (0.1), hue jitter (0.01), and random erasing (probability 0.1).
+Both stages used the same per-image training augmentation: random resized crops (scale 0.8–1.0), horizontal flips (probability 0.5), rotations up to 10°, brightness and contrast jitter (0.15), saturation jitter (0.1), hue jitter (0.01), and random erasing (probability 0.1).
 
-## 40-epoch grid search
+## Stage 1: 40-epoch grid search
 
-Each row reports the validation metrics at that trial’s highest-macro-F1 checkpoint.
+**Search space:** depth {4, 5} × base width {24, 32}, 4 trials, 40 epochs each, cross-entropy loss, `ReduceLROnPlateau` on validation macro-F1 (factor 0.5, patience 5, minimum learning rate `1e-6`).
+
+Each row reports the validation metrics at that trial's highest-macro-F1 checkpoint.
 
 | Trial | Depth | Base width | Selected epoch | Val accuracy | Val macro-F1 | Val loss | Parameters | Training time | Peak GPU memory |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -42,37 +45,65 @@ The four trials took approximately **118.3 minutes** of recorded training time, 
 
 Depth produced the largest gains at the 40-epoch budget. Increasing depth from 4 to 5 raised validation macro-F1 by **17.09 percentage points** at width 24 and **16.60 points** at width 32. At depth 5, increasing width from 24 to 32 improved macro-F1 by **0.97 points** and accuracy by **0.58 points**, with **777,600** additional parameters and about **5 minutes** of additional training. Trial 03 offers a lower-cost configuration with **29.16%** validation macro-F1 and **2.83 million** parameters.
 
-Three trials recorded their best macro-F1 at epoch 40, and Trial 02 peaked at epoch 39. This motivated a longer run for the selected architecture. The grid ranking applies to the common 40-epoch budget.
+Three trials recorded their best macro-F1 at epoch 40, and Trial 02 peaked at epoch 39, so all four were still improving when the budget ended. The grid ranking applies to the common 40-epoch budget.
 
-## Trial 04 continuation to 120 epochs
+## Stage 2: Mixup/CutMix training for 260 epochs
 
-The continuation restored Trial 04’s epoch-40 training state, including its optimizer and learning-rate scheduler. Epochs 41–120 took **105.58 minutes** of recorded training time, bringing the total for Trial 04 to **138.98 minutes** across both stages.
+The grid showed that the winning architecture was still improving at epoch 40. Training longer on only 4,794 images risks memorizing the training set, so the Trial 04 architecture was retrained **from scratch** with stronger regularization. Only the four items below changed; the model, split, per-image augmentation, optimizer, learning rate, weight decay, batch size and seed stayed identical to Trial 04.
 
-| Metric | Epoch 40 — grid winner | Epoch 101 — selected checkpoint | Epoch 120 — final epoch |
-|---|---:|---:|---:|
-| Validation macro-F1 | 30.13% | **48.12%** | 47.43% |
-| Validation accuracy | 31.92% | **49.08%** | 48.42% |
-| Validation loss | 3.0525 | **2.6600** | 2.6963 |
-| Training accuracy | 48.75% | 93.76% | 94.60% |
-| Training loss | 1.9343 | 0.2664 | 0.2306 |
+| Change | Setting |
+|---|---|
+| Mixup / CutMix | Applied to 80% of batches; half of mixed batches use Mixup (α = 0.8), half use CutMix (α = 1.0). Loss is split between the two labels in proportion to the mix. |
+| Label smoothing | 0.1 on the training loss only; validation loss stays plain cross-entropy |
+| Learning-rate schedule | 5-epoch linear warmup, then cosine decay from 1e-3 to 1e-5, replacing `ReduceLROnPlateau` (Mixup makes validation scores noisy, which would trigger reductions at random points) |
+| Training budget | 260 epochs, fixed; best epoch chosen by validation macro-F1 |
 
-At epoch 101, validation macro-precision was **51.17%** and validation macro-recall was **50.83%**. Validation macro-F1 began to plateau around epoch 80. From epoch 101 to epoch 120, training loss continued to fall while validation loss rose slightly and validation macro-F1 declined by **0.69 percentage points**. The final training–validation accuracy gap was **46.18 percentage points**. These trends suggest late-stage overfitting and support using the **epoch-101 checkpoint** for final evaluation.
+The Mixup/CutMix hyperparameters were set to commonly used defaults and were **not tuned**, because each run takes roughly 4 hours on a free Colab T4 GPU. Hyperparameter tuning is optional in Milestone 2; the required tuning for this model is the Stage 1 grid search.
 
-## Split integrity and official test evaluation
+### Training behaviour
+
+| Epoch | Val accuracy | Val macro-F1 |
+|---:|---:|---:|
+| 40 | 23.33% | 21.91% |
+| 100 | 50.08% | 49.30% |
+| 150 | 57.08% | 56.16% |
+| **221 (selected)** | **59.58%** | **58.44%** |
+| 260 (final) | 58.42% | 56.61% |
+
+Mixup/CutMix made early learning slower: at epoch 40 this run was about 8 points behind the plain grid run (23.33% vs 31.92% validation accuracy). It kept improving long after that point, however, and the largest gains came between epochs 50 and 120. From roughly epoch 150 onward, validation scores levelled off in the 56–59% range while the learning rate decayed; epoch-to-epoch differences there are within the noise of a 1,200-image validation set (about ±1.4 points). Training accuracy in this run is measured against the dominant label of each mixed image and is not comparable with Stage 1 training accuracy.
+
+## Official test evaluation
+
+**Test-time augmentation was chosen on validation, before the test set was used.** Averaging the softmax outputs of each image and its horizontal mirror raised validation accuracy from 59.58% to 60.50% and validation macro-F1 from 58.44% to 59.27% for the epoch-221 checkpoint, so flip TTA was used for the single official test run.
+
+| Metric (official test, 5,794 images) | Epoch-40 grid winner | Final model (epoch 221, flip TTA) |
+|---|---:|---:|
+| Accuracy | 32.69% | **60.72%** |
+| Macro precision | 37.38% | **62.76%** |
+| Macro recall | 32.86% | **60.92%** |
+| Macro F1 | 32.45% | **60.73%** |
+| Test loss | 2.9952 | 2.0518 |
+
+The final model's test scores (≈ 60.7%) match its validation scores (≈ 59–60%), so the model generalizes to unseen images rather than memorizing the training set. The final test loss is the negative log-likelihood of the flip-averaged probabilities.
+
+## Split integrity
 
 The P2 split manifest is `outputs/splits/cub_train_val_v2_seed42.json`. The known exact duplicate pair falls entirely within the training split.
 
 The cross-split audit compared hashes of decoded RGB pixels and image dimensions for **5,994 development images** and **5,794 official test images**. It found **zero exact matches**. The audit covers pixel-identical images. Near-duplicates such as resized, cropped, or recompressed copies fall outside its scope.
 
-The official test labels were held out of grid and checkpoint selection. The previously recorded official-test accuracy of **32.69%** and macro-F1 of **32.45%** apply to the **epoch-40 checkpoint**, as recorded in `outputs/P4_Unseen_Test_Results/metrics.json`. Official test evaluation of the **epoch-101 checkpoint** is pending.
+The official test labels were never used for grid selection, checkpoint selection, or the test-time augmentation decision. The test split was evaluated once per reported model.
 
 ## Evidence and reproducibility
 
 - [40-epoch grid evidence](p4_grid_depth_width40/) contains the configurations, results, curves, and all 160 epoch records from the four completed trials. The `search/` directory includes the search summary CSV, selection JSON, and search state.
-- [Trial 04 continuation evidence](p4_trial04_continuation_120/) contains the full `epochs.csv` and the accuracy, loss, macro-F1, and learning-rate plots.
-- The model and experiment runner are in `src/models/p4_variants.py` and `src/training/p4_experiments.py`. The continuation entry point is `src/training/p4_continue.py`.
-- The original results archive is `P4_Grid_DepthWidth40_COMPLETE.zip`. Its SHA-256 is `0daef393bae3ac1a6e20d38b6c25ed95cedfcc69d34573382097d4e30a9e9f24`. The grid CSV and trial result files agree on the selected epochs and validation metrics.
+- The epoch-40 official test result is in `outputs/P4_Unseen_Test_Results/` (`metrics.json`, `predictions.csv`, classification report). It was produced in Colab outside the `src.cli evaluate` command, so its file format differs from the other evaluation folders.
+- The 260-epoch run is in `outputs/p4_scoped/runs/p4_residual_mix260/`: `config.json`, `result.json`, the full `epochs.csv`, and the `loss.png`, `accuracy.png`, `macro_f1.png` and `learning_rate.png` curves.
+- The final official test result is in `outputs/evaluation/p4_study_winner/` (`metrics.json`, classification report, confusion matrix).
+- Code: model in `src/models/p4_variants.py`; grid runner in `src/training/p4_experiments.py`; Mixup/CutMix trainer in `src/training/p4_mixup.py` with config `configs/p4_mixup_260.yaml` and CPU tests in `tests/test_p4_mixup.py`. The Colab notebook used to launch and resume the run is `notebooks/p4_mixup_260_training.ipynb`.
+- Reproduce the 260-epoch run from the repository root: `python -m src.training.p4_mixup --config configs/p4_mixup_260.yaml --output-root outputs/p4_scoped --run-id p4_residual_mix260` (add `--resume` to continue after a disconnect).
+- The original grid results archive is `P4_Grid_DepthWidth40_COMPLETE.zip`. Its SHA-256 is `0daef393bae3ac1a6e20d38b6c25ed95cedfcc69d34573382097d4e30a9e9f24`. The grid CSV and trial result files agree on the selected epochs and validation metrics.
 - The original P2 manifest file SHA-256 is `8f761ce564db71a32dfa8549210a66fc4cbfec282018609fa5709707298713eb`. Its internally stored manifest hash is `6b003471157d8245087172e0792843b2413d0e8e5c5529f2ce534d82bb1925b2`.
-- [Trial 04 selected checkpoint — epoch 101](https://drive.google.com/file/d/1T4B7PfKdT0hgUaEF0W6TWcCVG5j8J9sc/view?usp=drive_link) achieved 48.12% validation macro-F1 and 49.08% validation accuracy.
-  
-The study uses one split and one seed. Only Trial 04 ran beyond epoch 40, so the longer run measures improvement within that architecture. The earlier 100-epoch residual and cosine-schedule experiments used different training settings and are outside this comparison.
+- [Final model checkpoint — epoch 221](https://drive.google.com/file/d/129L_pA1xfkQG0vy-OwNageHnkGIDhDWg/view?usp=drive_link): 58.44% validation macro-F1, 60.72% official test accuracy.
+
+The study uses one split and one seed. Stage 2 changes several training settings at once (Mixup/CutMix, label smoothing, schedule, and length), so it measures the combined effect of the new recipe rather than each change separately. The earlier 100-epoch residual and cosine-schedule experiments used different training settings and are outside this comparison.
