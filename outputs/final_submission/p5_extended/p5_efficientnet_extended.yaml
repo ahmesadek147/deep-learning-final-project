@@ -1,0 +1,51 @@
+common:
+  task: classification
+  device: auto
+  data:
+    dataset_name: Multimodal-Fatima/CUB_train
+    test_dataset_name: Multimodal-Fatima/CUB_test
+    test_split: test
+    seed: 42
+    val_split: 0.2
+    image_size: 224
+    num_workers: 0
+    split_strategy: stratified_group
+    split_version: v2
+    split_manifest: outputs/splits/cub_train_val_v2_seed42.json
+    eval_resize: squash
+  training:
+    epochs: 40
+    batch_size: 8
+    optimizer: adamw
+    weight_decay: 0.0001
+    loss: cross_entropy
+    mixed_precision: true
+    selection_metric: val_macro_f1
+  augmentation:
+    crop_scale:
+    - 0.6
+    - 1.0
+    erasing_p: 0.1
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.0
+  model:
+    num_classes: 200
+    pretrained: true
+    dropout: 0.2
+  checkpoint:
+    save_dir: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\checkpoints
+    namespace: p5_efficientnet_extended_local_20261206_191608
+  mlflow:
+    experiment_name: CUB_P5_Extended_Local_20261206_191608
+    tracking_uri: sqlite:///c:/Users/DELL/deep-learning-final-project-team-latest/outputs/p5_extended/p5_efficientnet_extended_local_20261206_191608/mlflow.db
+output_dir: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\transfer_study
+final_report_path: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\p5_extended_report.md
+runs:
+- label: efficientnet_b0-finetune-lr1e-4-ep40
+  note: Fresh persistent local rerun (40-epoch cap, patience 5) of efficientnet_b0-finetune-lr1e-4.
+  overrides:
+    model.name: efficientnet_b0
+    model.freeze_backbone: false
+    training.learning_rate: 0.0001

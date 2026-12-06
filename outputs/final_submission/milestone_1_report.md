@@ -128,7 +128,18 @@ These results use the original legacy split-trained checkpoints and are retained
 | P4 Scratch CNN | `outputs/checkpoints/p4_grid/grid-18850aea-trial-003/best_model.pth` | 4.58949 | 5.9372% | 6.3863% | 5.9414% | 4.5710% |
 | P5 ResNet18 Transfer | `outputs/checkpoints/p5_random/random-618382b5-trial-005/best_model.pth` | 2.18142 | 45.3918% | 53.5463% | 45.7139% | 44.2733% |
 
-### Corrected P5 test result
+### Final P5 model — fine-tuned EfficientNet-B0
+
+We extended the training budget from 10 to 40 epochs and early-stopping patience from three to five epochs on the corrected split. We fine-tuned the full ImageNet-pretrained backbone with AdamW, learning rate 0.0001, batch size 8 and dropout 0.2. Validation macro F1 selected epoch 15. Training stopped at epoch 20. Reloading the checkpoint reproduced its validation macro F1 exactly.
+
+| Split | Images | Loss | Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Validation | 1,200 | 1.02608 | 74.4167% | 75.2520% | 74.6043% | 72.8300% |
+| Official test | 5,794 | 0.96931 | 74.6289% | 75.6511% | 74.8227% | 74.2789% |
+
+The extended run gained 2.0750 percentage points in validation macro F1 over the 10-epoch EfficientNet-B0 baseline (70.7550%). The test confusion matrix records 4,324 correct predictions. Its largest off-diagonal entry was 15 Caspian Terns predicted as Elegant Terns. Western Wood Pewee had the lowest class F1 (0.0588, 30 test images). [Per-class results](p5_extended/classification_report.csv)
+
+### Earlier corrected ResNet18 test result
 
 The corrected P5 checkpoint was trained with `stratified_group_v2` and evaluated once on the untouched 5,794-image test split:
 
@@ -172,6 +183,14 @@ Frequent measured confusions include Arctic Tern -> Forster's Tern (24), Common 
 
 ## 10. Explainability
 
+For the final EfficientNet-B0, we generated predicted-class Grad-CAM panels for the first four correct and four incorrect test predictions encountered. This small sample illustrates individual decisions. The examples below show the input, heatmap and overlay for one prediction of each kind.
+
+![Final EfficientNet-B0, correct prediction](p5_extended/gradcam/correct_01.png)
+
+![Final EfficientNet-B0, incorrect prediction](p5_extended/gradcam/wrong_01.png)
+
+### Earlier ResNet18 analysis
+
 Grad-CAM targets the final ResNet18 convolution (`model.layer4[-1].conv2`). It captures activations and gradients, computes channel-weighted activation maps, applies ReLU, upsamples, and normalizes each map to [0, 1]. The target class defaults to the model's predicted class unless explicitly supplied.
 
 Eight corrected-P5 panels are under `outputs/gradcam_corrected/` (four correct and four incorrect). Each panel contains the original image, heatmap, overlay, true class, predicted class, and confidence. The maps are coarse attribution visualizations, not segmentation masks. They show some spatial structure but do not justify a general claim that the model focuses on the bird. Historical improved panels remain under `outputs/gradcam_improved/` and are not silently relabeled as corrected-P5 evidence.
@@ -198,7 +217,7 @@ The paper *Explain via Any Concept: Concept Bottleneck Model with Open Vocabular
 
 ## 13. Conclusion and Future Work
 
-Milestone 1 established a complete, tracked 200-class classification workflow: EDA and data audit, documented augmentation, a modular scratch CNN, ResNet18 transfer learning, Grid Search, Random Search, MLflow logging, leakage investigation and correction, held-out evaluation, error analysis, and Grad-CAM visualization. The corrected P5 evaluation achieved 44.9603% accuracy and 44.1557% macro F1 on 5,794 untouched test images.
+The final P5 EfficientNet-B0 achieved 74.6289% accuracy and 74.2789% macro F1 on the 5,794-image official test set. Selection used the corrected validation split. The earlier corrected ResNet18 achieved 44.9603% test accuracy and 44.1557% test macro F1.
 
 Future work should rerun the full P4/P5 comparisons under the corrected split if strictly comparable results are required, expand training under a controlled compute budget, and investigate class-balanced or fine-grained modeling. Milestone 2 will address image colorization and image captioning.
 
