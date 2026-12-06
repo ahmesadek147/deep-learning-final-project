@@ -1,0 +1,50 @@
+# P4 Milestone-2 improvement: grid winner (trial 04) retrained FROM SCRATCH with
+# Mixup/CutMix + label smoothing + warmup/cosine LR for 260 epochs.
+# Run: python -m src.training.p4_mixup --config configs/p4_mixup_260.yaml
+device: cuda
+model:                      # identical to p4_residual_dw40-trial-04
+  name: residual_cnn
+  num_classes: 200
+  pretrained: false
+  depth: 5
+  width: 32
+  max_channels: 384
+  dropout: 0.3
+data:                       # identical split: official train only, v2 manifest
+  dataset_name: Multimodal-Fatima/CUB_train
+  seed: 42
+  val_split: 0.2
+  image_size: 224
+  num_workers: 2
+  split_strategy: stratified_group
+  split_version: v2
+  split_manifest: outputs/splits/cub_train_val_v2_seed42.json
+augmentation:               # unchanged per-image augmentation
+  crop_scale: [0.8, 1.0]
+  flip_p: 0.5
+  rotation: 10
+  brightness: 0.15
+  contrast: 0.15
+  saturation: 0.1
+  hue: 0.01
+  erasing_p: 0.1
+mix:                        # NEW: batch-level regularisation
+  mixup_alpha: 0.8
+  cutmix_alpha: 1.0
+  prob: 0.8                 # 20% of batches stay clean
+  switch_prob: 0.5          # half of mixed batches use CutMix
+  label_smoothing: 0.1
+schedule:                   # NEW: replaces ReduceLROnPlateau (noisy under Mixup)
+  warmup_epochs: 5
+  min_lr_ratio: 0.01        # 1e-3 -> 1e-5 at the end
+training:
+  epochs: 260
+  batch_size: 16
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  mixed_precision: true
+  monitor: val_macro_f1
+  early_stopping: false     # fixed budget; best epoch chosen by val macro-F1
+mlflow:
+  experiment_name: P4_Scratch
+  tracking_uri: sqlite:///outputs/p4_mlflow.db
