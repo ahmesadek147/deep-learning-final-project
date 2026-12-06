@@ -1,0 +1,19 @@
+{
+  "test_loss": 2.0518463216734872,
+  "accuracy": 0.6071798412150501,
+  "macro_precision": 0.627582900223667,
+  "macro_recall": 0.6092330944953646,
+  "macro_f1": 0.6072530553163786,
+  "num_samples": 5794,
+  "checkpoint": "P4_MIX260/runs/p4_residual_mix260/best_model.pth (epoch 221)",
+  "model_config": {
+    "name": "residual_cnn",
+    "num_classes": 200,
+    "pretrained": false,
+    "depth": 5,
+    "width": 32,
+    "max_channels": 384,
+    "dropout": 0.3
+  },
+  "test_time_augmentation": "horizontal flip, softmax average (chosen on validation)"
+}
