@@ -1,0 +1,1215 @@
+{
+  "Black footed Albatross": {
+    "precision": 0.7083333333333334,
+    "recall": 0.5666666666666667,
+    "f1-score": 0.6296296296296297,
+    "support": 30.0
+  },
+  "Laysan Albatross": {
+    "precision": 0.6,
+    "recall": 0.7,
+    "f1-score": 0.6461538461538462,
+    "support": 30.0
+  },
+  "Sooty Albatross": {
+    "precision": 0.5476190476190477,
+    "recall": 0.8214285714285714,
+    "f1-score": 0.6571428571428571,
+    "support": 28.0
+  },
+  "Groove billed Ani": {
+    "precision": 0.6216216216216216,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.6865671641791045,
+    "support": 30.0
+  },
+  "Crested Auklet": {
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "f1-score": 0.9230769230769231,
+    "support": 14.0
+  },
+  "Least Auklet": {
+    "precision": 0.9,
+    "recall": 0.8181818181818182,
+    "f1-score": 0.8571428571428571,
+    "support": 11.0
+  },
+  "Parakeet Auklet": {
+    "precision": 0.9583333333333334,
+    "recall": 1.0,
+    "f1-score": 0.9787234042553191,
+    "support": 23.0
+  },
+  "Rhinoceros Auklet": {
+    "precision": 0.6956521739130435,
+    "recall": 0.8888888888888888,
+    "f1-score": 0.7804878048780488,
+    "support": 18.0
+  },
+  "Brewer Blackbird": {
+    "precision": 0.6666666666666666,
+    "recall": 0.4827586206896552,
+    "f1-score": 0.56,
+    "support": 29.0
+  },
+  "Red winged Blackbird": {
+    "precision": 0.875,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9032258064516129,
+    "support": 30.0
+  },
+  "Rusty Blackbird": {
+    "precision": 0.5555555555555556,
+    "recall": 0.3333333333333333,
+    "f1-score": 0.4166666666666667,
+    "support": 30.0
+  },
+  "Yellow headed Blackbird": {
+    "precision": 0.8275862068965517,
+    "recall": 0.9230769230769231,
+    "f1-score": 0.8727272727272727,
+    "support": 26.0
+  },
+  "Bobolink": {
+    "precision": 0.9583333333333334,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.8518518518518519,
+    "support": 30.0
+  },
+  "Indigo Bunting": {
+    "precision": 0.84375,
+    "recall": 0.9,
+    "f1-score": 0.8709677419354839,
+    "support": 30.0
+  },
+  "Lazuli Bunting": {
+    "precision": 0.8620689655172413,
+    "recall": 0.8928571428571429,
+    "f1-score": 0.8771929824561403,
+    "support": 28.0
+  },
+  "Painted Bunting": {
+    "precision": 0.9615384615384616,
+    "recall": 0.8928571428571429,
+    "f1-score": 0.9259259259259259,
+    "support": 28.0
+  },
+  "Cardinal": {
+    "precision": 0.96,
+    "recall": 0.8888888888888888,
+    "f1-score": 0.9230769230769231,
+    "support": 27.0
+  },
+  "Spotted Catbird": {
+    "precision": 1.0,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9655172413793104,
+    "support": 15.0
+  },
+  "Gray Catbird": {
+    "precision": 0.9583333333333334,
+    "recall": 0.7931034482758621,
+    "f1-score": 0.8679245283018868,
+    "support": 29.0
+  },
+  "Yellow breasted Chat": {
+    "precision": 0.6216216216216216,
+    "recall": 0.7931034482758621,
+    "f1-score": 0.696969696969697,
+    "support": 29.0
+  },
+  "Eastern Towhee": {
+    "precision": 0.9333333333333333,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9333333333333333,
+    "support": 30.0
+  },
+  "Chuck will Widow": {
+    "precision": 0.6206896551724138,
+    "recall": 0.6923076923076923,
+    "f1-score": 0.6545454545454545,
+    "support": 26.0
+  },
+  "Brandt Cormorant": {
+    "precision": 0.4411764705882353,
+    "recall": 0.5172413793103449,
+    "f1-score": 0.47619047619047616,
+    "support": 29.0
+  },
+  "Red faced Cormorant": {
+    "precision": 0.6896551724137931,
+    "recall": 0.9090909090909091,
+    "f1-score": 0.7843137254901961,
+    "support": 22.0
+  },
+  "Pelagic Cormorant": {
+    "precision": 0.5,
+    "recall": 0.6,
+    "f1-score": 0.5454545454545454,
+    "support": 30.0
+  },
+  "Bronzed Cowbird": {
+    "precision": 0.84,
+    "recall": 0.7,
+    "f1-score": 0.7636363636363637,
+    "support": 30.0
+  },
+  "Shiny Cowbird": {
+    "precision": 0.3157894736842105,
+    "recall": 0.6,
+    "f1-score": 0.41379310344827586,
+    "support": 30.0
+  },
+  "Brown Creeper": {
+    "precision": 0.9310344827586207,
+    "recall": 0.9310344827586207,
+    "f1-score": 0.9310344827586207,
+    "support": 29.0
+  },
+  "American Crow": {
+    "precision": 0.36363636363636365,
+    "recall": 0.4,
+    "f1-score": 0.38095238095238093,
+    "support": 30.0
+  },
+  "Fish Crow": {
+    "precision": 0.36666666666666664,
+    "recall": 0.36666666666666664,
+    "f1-score": 0.36666666666666664,
+    "support": 30.0
+  },
+  "Black billed Cuckoo": {
+    "precision": 0.8148148148148148,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7719298245614035,
+    "support": 30.0
+  },
+  "Mangrove Cuckoo": {
+    "precision": 0.6428571428571429,
+    "recall": 0.782608695652174,
+    "f1-score": 0.7058823529411765,
+    "support": 23.0
+  },
+  "Yellow billed Cuckoo": {
+    "precision": 0.6551724137931034,
+    "recall": 0.6551724137931034,
+    "f1-score": 0.6551724137931034,
+    "support": 29.0
+  },
+  "Gray crowned Rosy Finch": {
+    "precision": 1.0,
+    "recall": 0.896551724137931,
+    "f1-score": 0.9454545454545454,
+    "support": 29.0
+  },
+  "Purple Finch": {
+    "precision": 0.9642857142857143,
+    "recall": 0.9,
+    "f1-score": 0.9310344827586207,
+    "support": 30.0
+  },
+  "Northern Flicker": {
+    "precision": 0.9354838709677419,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9508196721311475,
+    "support": 30.0
+  },
+  "Acadian Flycatcher": {
+    "precision": 0.42,
+    "recall": 0.7241379310344828,
+    "f1-score": 0.5316455696202531,
+    "support": 29.0
+  },
+  "Great Crested Flycatcher": {
+    "precision": 0.92,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.8363636363636363,
+    "support": 30.0
+  },
+  "Least Flycatcher": {
+    "precision": 0.3888888888888889,
+    "recall": 0.2413793103448276,
+    "f1-score": 0.2978723404255319,
+    "support": 29.0
+  },
+  "Olive sided Flycatcher": {
+    "precision": 0.41379310344827586,
+    "recall": 0.8,
+    "f1-score": 0.5454545454545454,
+    "support": 30.0
+  },
+  "Scissor tailed Flycatcher": {
+    "precision": 0.7931034482758621,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7796610169491526,
+    "support": 30.0
+  },
+  "Vermilion Flycatcher": {
+    "precision": 0.8214285714285714,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7931034482758621,
+    "support": 30.0
+  },
+  "Yellow bellied Flycatcher": {
+    "precision": 0.4,
+    "recall": 0.3448275862068966,
+    "f1-score": 0.37037037037037035,
+    "support": 29.0
+  },
+  "Frigatebird": {
+    "precision": 0.7666666666666667,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7666666666666667,
+    "support": 30.0
+  },
+  "Northern Fulmar": {
+    "precision": 0.72,
+    "recall": 0.6,
+    "f1-score": 0.6545454545454545,
+    "support": 30.0
+  },
+  "Gadwall": {
+    "precision": 0.7647058823529411,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8125,
+    "support": 30.0
+  },
+  "American Goldfinch": {
+    "precision": 0.9333333333333333,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9333333333333333,
+    "support": 30.0
+  },
+  "European Goldfinch": {
+    "precision": 1.0,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9830508474576272,
+    "support": 30.0
+  },
+  "Boat tailed Grackle": {
+    "precision": 0.5909090909090909,
+    "recall": 0.43333333333333335,
+    "f1-score": 0.5,
+    "support": 30.0
+  },
+  "Eared Grebe": {
+    "precision": 0.7586206896551724,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7457627118644068,
+    "support": 30.0
+  },
+  "Horned Grebe": {
+    "precision": 0.8064516129032258,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.819672131147541,
+    "support": 30.0
+  },
+  "Pied billed Grebe": {
+    "precision": 0.8666666666666667,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8666666666666667,
+    "support": 30.0
+  },
+  "Western Grebe": {
+    "precision": 1.0,
+    "recall": 0.9,
+    "f1-score": 0.9473684210526315,
+    "support": 30.0
+  },
+  "Blue Grosbeak": {
+    "precision": 0.8928571428571429,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.8620689655172413,
+    "support": 30.0
+  },
+  "Evening Grosbeak": {
+    "precision": 0.9354838709677419,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9508196721311475,
+    "support": 30.0
+  },
+  "Pine Grosbeak": {
+    "precision": 0.9642857142857143,
+    "recall": 0.9,
+    "f1-score": 0.9310344827586207,
+    "support": 30.0
+  },
+  "Rose breasted Grosbeak": {
+    "precision": 1.0,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9830508474576272,
+    "support": 30.0
+  },
+  "Pigeon Guillemot": {
+    "precision": 0.75,
+    "recall": 0.8571428571428571,
+    "f1-score": 0.8,
+    "support": 28.0
+  },
+  "California Gull": {
+    "precision": 0.25,
+    "recall": 0.16666666666666666,
+    "f1-score": 0.2,
+    "support": 30.0
+  },
+  "Glaucous winged Gull": {
+    "precision": 0.47619047619047616,
+    "recall": 0.3448275862068966,
+    "f1-score": 0.4,
+    "support": 29.0
+  },
+  "Heermann Gull": {
+    "precision": 1.0,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.9285714285714286,
+    "support": 30.0
+  },
+  "Herring Gull": {
+    "precision": 0.2962962962962963,
+    "recall": 0.26666666666666666,
+    "f1-score": 0.2807017543859649,
+    "support": 30.0
+  },
+  "Ivory Gull": {
+    "precision": 0.78125,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.8064516129032258,
+    "support": 30.0
+  },
+  "Ring billed Gull": {
+    "precision": 0.7333333333333333,
+    "recall": 0.36666666666666664,
+    "f1-score": 0.4888888888888889,
+    "support": 30.0
+  },
+  "Slaty backed Gull": {
+    "precision": 0.4,
+    "recall": 0.2,
+    "f1-score": 0.26666666666666666,
+    "support": 20.0
+  },
+  "Western Gull": {
+    "precision": 0.4,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.5,
+    "support": 30.0
+  },
+  "Anna Hummingbird": {
+    "precision": 0.7916666666666666,
+    "recall": 0.6333333333333333,
+    "f1-score": 0.7037037037037037,
+    "support": 30.0
+  },
+  "Ruby throated Hummingbird": {
+    "precision": 0.65,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.7428571428571429,
+    "support": 30.0
+  },
+  "Rufous Hummingbird": {
+    "precision": 0.8076923076923077,
+    "recall": 0.7,
+    "f1-score": 0.75,
+    "support": 30.0
+  },
+  "Green Violetear": {
+    "precision": 0.90625,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9354838709677419,
+    "support": 30.0
+  },
+  "Long tailed Jaeger": {
+    "precision": 0.625,
+    "recall": 0.5,
+    "f1-score": 0.5555555555555556,
+    "support": 30.0
+  },
+  "Pomarine Jaeger": {
+    "precision": 0.5,
+    "recall": 0.3,
+    "f1-score": 0.375,
+    "support": 30.0
+  },
+  "Blue Jay": {
+    "precision": 0.8285714285714286,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.8923076923076924,
+    "support": 30.0
+  },
+  "Florida Jay": {
+    "precision": 0.90625,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9354838709677419,
+    "support": 30.0
+  },
+  "Green Jay": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 27.0
+  },
+  "Dark eyed Junco": {
+    "precision": 0.8571428571428571,
+    "recall": 0.8,
+    "f1-score": 0.8275862068965517,
+    "support": 30.0
+  },
+  "Tropical Kingbird": {
+    "precision": 0.8181818181818182,
+    "recall": 0.9,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Gray Kingbird": {
+    "precision": 0.7407407407407407,
+    "recall": 0.6896551724137931,
+    "f1-score": 0.7142857142857143,
+    "support": 29.0
+  },
+  "Belted Kingfisher": {
+    "precision": 0.78125,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.8064516129032258,
+    "support": 30.0
+  },
+  "Green Kingfisher": {
+    "precision": 0.8214285714285714,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7931034482758621,
+    "support": 30.0
+  },
+  "Pied Kingfisher": {
+    "precision": 0.7428571428571429,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8,
+    "support": 30.0
+  },
+  "Ringed Kingfisher": {
+    "precision": 0.7931034482758621,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7796610169491526,
+    "support": 30.0
+  },
+  "White breasted Kingfisher": {
+    "precision": 0.9333333333333333,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9333333333333333,
+    "support": 30.0
+  },
+  "Red legged Kittiwake": {
+    "precision": 0.6666666666666666,
+    "recall": 0.8695652173913043,
+    "f1-score": 0.7547169811320755,
+    "support": 23.0
+  },
+  "Horned Lark": {
+    "precision": 0.8055555555555556,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.8787878787878788,
+    "support": 30.0
+  },
+  "Pacific Loon": {
+    "precision": 0.7777777777777778,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.8484848484848485,
+    "support": 30.0
+  },
+  "Mallard": {
+    "precision": 0.9230769230769231,
+    "recall": 0.8,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Western Meadowlark": {
+    "precision": 0.9032258064516129,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9180327868852459,
+    "support": 30.0
+  },
+  "Hooded Merganser": {
+    "precision": 0.96,
+    "recall": 0.8,
+    "f1-score": 0.8727272727272727,
+    "support": 30.0
+  },
+  "Red breasted Merganser": {
+    "precision": 0.84375,
+    "recall": 0.9,
+    "f1-score": 0.8709677419354839,
+    "support": 30.0
+  },
+  "Mockingbird": {
+    "precision": 0.6538461538461539,
+    "recall": 0.5666666666666667,
+    "f1-score": 0.6071428571428571,
+    "support": 30.0
+  },
+  "Nighthawk": {
+    "precision": 0.6842105263157895,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.7647058823529411,
+    "support": 30.0
+  },
+  "Clark Nutcracker": {
+    "precision": 0.8055555555555556,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.8787878787878788,
+    "support": 30.0
+  },
+  "White breasted Nuthatch": {
+    "precision": 0.9655172413793104,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9491525423728814,
+    "support": 30.0
+  },
+  "Baltimore Oriole": {
+    "precision": 0.7222222222222222,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.7878787878787878,
+    "support": 30.0
+  },
+  "Hooded Oriole": {
+    "precision": 0.8333333333333334,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.7407407407407407,
+    "support": 30.0
+  },
+  "Orchard Oriole": {
+    "precision": 0.9047619047619048,
+    "recall": 0.6551724137931034,
+    "f1-score": 0.76,
+    "support": 29.0
+  },
+  "Scott Oriole": {
+    "precision": 0.8,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.8615384615384616,
+    "support": 30.0
+  },
+  "Ovenbird": {
+    "precision": 0.7142857142857143,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.7692307692307693,
+    "support": 30.0
+  },
+  "Brown Pelican": {
+    "precision": 0.7297297297297297,
+    "recall": 0.9,
+    "f1-score": 0.8059701492537313,
+    "support": 30.0
+  },
+  "White Pelican": {
+    "precision": 0.72,
+    "recall": 0.9,
+    "f1-score": 0.8,
+    "support": 20.0
+  },
+  "Western Wood Pewee": {
+    "precision": 0.25,
+    "recall": 0.03333333333333333,
+    "f1-score": 0.058823529411764705,
+    "support": 30.0
+  },
+  "Sayornis": {
+    "precision": 0.7307692307692307,
+    "recall": 0.6333333333333333,
+    "f1-score": 0.6785714285714286,
+    "support": 30.0
+  },
+  "American Pipit": {
+    "precision": 0.875,
+    "recall": 0.7,
+    "f1-score": 0.7777777777777778,
+    "support": 30.0
+  },
+  "Whip poor Will": {
+    "precision": 0.5416666666666666,
+    "recall": 0.6842105263157895,
+    "f1-score": 0.6046511627906976,
+    "support": 19.0
+  },
+  "Horned Puffin": {
+    "precision": 0.9642857142857143,
+    "recall": 0.9,
+    "f1-score": 0.9310344827586207,
+    "support": 30.0
+  },
+  "Common Raven": {
+    "precision": 0.5652173913043478,
+    "recall": 0.43333333333333335,
+    "f1-score": 0.49056603773584906,
+    "support": 30.0
+  },
+  "White necked Raven": {
+    "precision": 0.8461538461538461,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7857142857142857,
+    "support": 30.0
+  },
+  "American Redstart": {
+    "precision": 0.9230769230769231,
+    "recall": 0.8,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Geococcyx": {
+    "precision": 0.7714285714285715,
+    "recall": 0.9,
+    "f1-score": 0.8307692307692308,
+    "support": 30.0
+  },
+  "Loggerhead Shrike": {
+    "precision": 0.5,
+    "recall": 0.7,
+    "f1-score": 0.5833333333333334,
+    "support": 30.0
+  },
+  "Great Grey Shrike": {
+    "precision": 0.6,
+    "recall": 0.3,
+    "f1-score": 0.4,
+    "support": 30.0
+  },
+  "Baird Sparrow": {
+    "precision": 0.34782608695652173,
+    "recall": 0.8,
+    "f1-score": 0.48484848484848486,
+    "support": 20.0
+  },
+  "Black throated Sparrow": {
+    "precision": 0.7142857142857143,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.7692307692307693,
+    "support": 30.0
+  },
+  "Brewer Sparrow": {
+    "precision": 0.6818181818181818,
+    "recall": 0.5172413793103449,
+    "f1-score": 0.5882352941176471,
+    "support": 29.0
+  },
+  "Chipping Sparrow": {
+    "precision": 0.6571428571428571,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7076923076923077,
+    "support": 30.0
+  },
+  "Clay colored Sparrow": {
+    "precision": 0.7333333333333333,
+    "recall": 0.7586206896551724,
+    "f1-score": 0.7457627118644068,
+    "support": 29.0
+  },
+  "House Sparrow": {
+    "precision": 0.5909090909090909,
+    "recall": 0.43333333333333335,
+    "f1-score": 0.5,
+    "support": 30.0
+  },
+  "Field Sparrow": {
+    "precision": 0.7647058823529411,
+    "recall": 0.4482758620689655,
+    "f1-score": 0.5652173913043478,
+    "support": 29.0
+  },
+  "Fox Sparrow": {
+    "precision": 1.0,
+    "recall": 0.6,
+    "f1-score": 0.75,
+    "support": 30.0
+  },
+  "Grasshopper Sparrow": {
+    "precision": 0.8461538461538461,
+    "recall": 0.36666666666666664,
+    "f1-score": 0.5116279069767442,
+    "support": 30.0
+  },
+  "Harris Sparrow": {
+    "precision": 0.8387096774193549,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8524590163934426,
+    "support": 30.0
+  },
+  "Henslow Sparrow": {
+    "precision": 1.0,
+    "recall": 0.5666666666666667,
+    "f1-score": 0.723404255319149,
+    "support": 30.0
+  },
+  "Le Conte Sparrow": {
+    "precision": 0.6511627906976745,
+    "recall": 0.9655172413793104,
+    "f1-score": 0.7777777777777778,
+    "support": 29.0
+  },
+  "Lincoln Sparrow": {
+    "precision": 0.8636363636363636,
+    "recall": 0.6551724137931034,
+    "f1-score": 0.7450980392156863,
+    "support": 29.0
+  },
+  "Nelson Sharp tailed Sparrow": {
+    "precision": 0.6666666666666666,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.6666666666666666,
+    "support": 30.0
+  },
+  "Savannah Sparrow": {
+    "precision": 0.6666666666666666,
+    "recall": 0.4666666666666667,
+    "f1-score": 0.5490196078431373,
+    "support": 30.0
+  },
+  "Seaside Sparrow": {
+    "precision": 0.65625,
+    "recall": 0.7,
+    "f1-score": 0.6774193548387096,
+    "support": 30.0
+  },
+  "Song Sparrow": {
+    "precision": 0.6176470588235294,
+    "recall": 0.7,
+    "f1-score": 0.65625,
+    "support": 30.0
+  },
+  "Tree Sparrow": {
+    "precision": 0.7368421052631579,
+    "recall": 0.4666666666666667,
+    "f1-score": 0.5714285714285714,
+    "support": 30.0
+  },
+  "Vesper Sparrow": {
+    "precision": 0.6666666666666666,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.6984126984126984,
+    "support": 30.0
+  },
+  "White crowned Sparrow": {
+    "precision": 0.8571428571428571,
+    "recall": 0.8,
+    "f1-score": 0.8275862068965517,
+    "support": 30.0
+  },
+  "White throated Sparrow": {
+    "precision": 0.75,
+    "recall": 0.9,
+    "f1-score": 0.8181818181818182,
+    "support": 30.0
+  },
+  "Cape Glossy Starling": {
+    "precision": 0.8529411764705882,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.90625,
+    "support": 30.0
+  },
+  "Bank Swallow": {
+    "precision": 0.6,
+    "recall": 0.8,
+    "f1-score": 0.6857142857142857,
+    "support": 30.0
+  },
+  "Barn Swallow": {
+    "precision": 0.8421052631578947,
+    "recall": 0.5333333333333333,
+    "f1-score": 0.6530612244897959,
+    "support": 30.0
+  },
+  "Cliff Swallow": {
+    "precision": 0.6571428571428571,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7076923076923077,
+    "support": 30.0
+  },
+  "Tree Swallow": {
+    "precision": 0.8846153846153846,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.8214285714285714,
+    "support": 30.0
+  },
+  "Scarlet Tanager": {
+    "precision": 0.8709677419354839,
+    "recall": 0.9,
+    "f1-score": 0.8852459016393442,
+    "support": 30.0
+  },
+  "Summer Tanager": {
+    "precision": 0.9642857142857143,
+    "recall": 0.9,
+    "f1-score": 0.9310344827586207,
+    "support": 30.0
+  },
+  "Artic Tern": {
+    "precision": 0.59375,
+    "recall": 0.6551724137931034,
+    "f1-score": 0.6229508196721312,
+    "support": 29.0
+  },
+  "Black Tern": {
+    "precision": 0.7222222222222222,
+    "recall": 0.43333333333333335,
+    "f1-score": 0.5416666666666666,
+    "support": 30.0
+  },
+  "Caspian Tern": {
+    "precision": 0.45454545454545453,
+    "recall": 0.16666666666666666,
+    "f1-score": 0.24390243902439024,
+    "support": 30.0
+  },
+  "Common Tern": {
+    "precision": 0.2972972972972973,
+    "recall": 0.36666666666666664,
+    "f1-score": 0.3283582089552239,
+    "support": 30.0
+  },
+  "Elegant Tern": {
+    "precision": 0.4782608695652174,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.5789473684210527,
+    "support": 30.0
+  },
+  "Forsters Tern": {
+    "precision": 0.5769230769230769,
+    "recall": 0.5,
+    "f1-score": 0.5357142857142857,
+    "support": 30.0
+  },
+  "Least Tern": {
+    "precision": 0.7941176470588235,
+    "recall": 0.9,
+    "f1-score": 0.84375,
+    "support": 30.0
+  },
+  "Green tailed Towhee": {
+    "precision": 0.8181818181818182,
+    "recall": 0.9,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Brown Thrasher": {
+    "precision": 0.75,
+    "recall": 0.9310344827586207,
+    "f1-score": 0.8307692307692308,
+    "support": 29.0
+  },
+  "Sage Thrasher": {
+    "precision": 0.75,
+    "recall": 0.8,
+    "f1-score": 0.7741935483870968,
+    "support": 30.0
+  },
+  "Black capped Vireo": {
+    "precision": 0.7916666666666666,
+    "recall": 0.9047619047619048,
+    "f1-score": 0.8444444444444444,
+    "support": 21.0
+  },
+  "Blue headed Vireo": {
+    "precision": 0.6875,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7096774193548387,
+    "support": 30.0
+  },
+  "Philadelphia Vireo": {
+    "precision": 0.7931034482758621,
+    "recall": 0.7931034482758621,
+    "f1-score": 0.7931034482758621,
+    "support": 29.0
+  },
+  "Red eyed Vireo": {
+    "precision": 0.75,
+    "recall": 0.8,
+    "f1-score": 0.7741935483870968,
+    "support": 30.0
+  },
+  "Warbling Vireo": {
+    "precision": 0.7777777777777778,
+    "recall": 0.7,
+    "f1-score": 0.7368421052631579,
+    "support": 30.0
+  },
+  "White eyed Vireo": {
+    "precision": 0.6666666666666666,
+    "recall": 0.8,
+    "f1-score": 0.7272727272727273,
+    "support": 30.0
+  },
+  "Yellow throated Vireo": {
+    "precision": 0.6666666666666666,
+    "recall": 0.6206896551724138,
+    "f1-score": 0.6428571428571429,
+    "support": 29.0
+  },
+  "Bay breasted Warbler": {
+    "precision": 0.9285714285714286,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.896551724137931,
+    "support": 30.0
+  },
+  "Black and white Warbler": {
+    "precision": 0.9354838709677419,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9508196721311475,
+    "support": 30.0
+  },
+  "Black throated Blue Warbler": {
+    "precision": 0.6829268292682927,
+    "recall": 0.9655172413793104,
+    "f1-score": 0.8,
+    "support": 29.0
+  },
+  "Blue winged Warbler": {
+    "precision": 0.6666666666666666,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.6984126984126984,
+    "support": 30.0
+  },
+  "Canada Warbler": {
+    "precision": 1.0,
+    "recall": 0.6333333333333333,
+    "f1-score": 0.7755102040816326,
+    "support": 30.0
+  },
+  "Cape May Warbler": {
+    "precision": 0.9,
+    "recall": 0.6,
+    "f1-score": 0.72,
+    "support": 30.0
+  },
+  "Cerulean Warbler": {
+    "precision": 0.9629629629629629,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.9122807017543859,
+    "support": 30.0
+  },
+  "Chestnut sided Warbler": {
+    "precision": 0.9130434782608695,
+    "recall": 0.7,
+    "f1-score": 0.7924528301886793,
+    "support": 30.0
+  },
+  "Golden winged Warbler": {
+    "precision": 0.7647058823529411,
+    "recall": 0.896551724137931,
+    "f1-score": 0.8253968253968254,
+    "support": 29.0
+  },
+  "Hooded Warbler": {
+    "precision": 0.6,
+    "recall": 0.6,
+    "f1-score": 0.6,
+    "support": 30.0
+  },
+  "Kentucky Warbler": {
+    "precision": 0.7878787878787878,
+    "recall": 0.896551724137931,
+    "f1-score": 0.8387096774193549,
+    "support": 29.0
+  },
+  "Magnolia Warbler": {
+    "precision": 0.7714285714285715,
+    "recall": 0.9310344827586207,
+    "f1-score": 0.84375,
+    "support": 29.0
+  },
+  "Mourning Warbler": {
+    "precision": 0.8064516129032258,
+    "recall": 0.8333333333333334,
+    "f1-score": 0.819672131147541,
+    "support": 30.0
+  },
+  "Myrtle Warbler": {
+    "precision": 0.9230769230769231,
+    "recall": 0.8,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Nashville Warbler": {
+    "precision": 0.7,
+    "recall": 0.7,
+    "f1-score": 0.7,
+    "support": 30.0
+  },
+  "Orange crowned Warbler": {
+    "precision": 0.5405405405405406,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.5970149253731343,
+    "support": 30.0
+  },
+  "Palm Warbler": {
+    "precision": 0.88,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.8,
+    "support": 30.0
+  },
+  "Pine Warbler": {
+    "precision": 0.72,
+    "recall": 0.6,
+    "f1-score": 0.6545454545454545,
+    "support": 30.0
+  },
+  "Prairie Warbler": {
+    "precision": 0.7567567567567568,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.835820895522388,
+    "support": 30.0
+  },
+  "Prothonotary Warbler": {
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1-score": 0.8571428571428571,
+    "support": 30.0
+  },
+  "Swainson Warbler": {
+    "precision": 0.7916666666666666,
+    "recall": 0.7307692307692307,
+    "f1-score": 0.76,
+    "support": 26.0
+  },
+  "Tennessee Warbler": {
+    "precision": 0.6071428571428571,
+    "recall": 0.5862068965517241,
+    "f1-score": 0.5964912280701754,
+    "support": 29.0
+  },
+  "Wilson Warbler": {
+    "precision": 0.71875,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7419354838709677,
+    "support": 30.0
+  },
+  "Worm eating Warbler": {
+    "precision": 0.92,
+    "recall": 0.7931034482758621,
+    "f1-score": 0.8518518518518519,
+    "support": 29.0
+  },
+  "Yellow Warbler": {
+    "precision": 0.8666666666666667,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8666666666666667,
+    "support": 30.0
+  },
+  "Northern Waterthrush": {
+    "precision": 0.7714285714285715,
+    "recall": 0.9,
+    "f1-score": 0.8307692307692308,
+    "support": 30.0
+  },
+  "Louisiana Waterthrush": {
+    "precision": 0.88,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.8,
+    "support": 30.0
+  },
+  "Bohemian Waxwing": {
+    "precision": 0.7435897435897436,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.8405797101449275,
+    "support": 30.0
+  },
+  "Cedar Waxwing": {
+    "precision": 0.92,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.8363636363636363,
+    "support": 30.0
+  },
+  "American Three toed Woodpecker": {
+    "precision": 0.85,
+    "recall": 0.85,
+    "f1-score": 0.85,
+    "support": 20.0
+  },
+  "Pileated Woodpecker": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 30.0
+  },
+  "Red bellied Woodpecker": {
+    "precision": 0.9090909090909091,
+    "recall": 1.0,
+    "f1-score": 0.9523809523809523,
+    "support": 30.0
+  },
+  "Red cockaded Woodpecker": {
+    "precision": 0.9655172413793104,
+    "recall": 0.9655172413793104,
+    "f1-score": 0.9655172413793104,
+    "support": 29.0
+  },
+  "Red headed Woodpecker": {
+    "precision": 0.9629629629629629,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.9122807017543859,
+    "support": 30.0
+  },
+  "Downy Woodpecker": {
+    "precision": 0.9655172413793104,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.9491525423728814,
+    "support": 30.0
+  },
+  "Bewick Wren": {
+    "precision": 0.8260869565217391,
+    "recall": 0.6333333333333333,
+    "f1-score": 0.7169811320754716,
+    "support": 30.0
+  },
+  "Cactus Wren": {
+    "precision": 0.8571428571428571,
+    "recall": 0.8,
+    "f1-score": 0.8275862068965517,
+    "support": 30.0
+  },
+  "Carolina Wren": {
+    "precision": 0.7931034482758621,
+    "recall": 0.7666666666666667,
+    "f1-score": 0.7796610169491526,
+    "support": 30.0
+  },
+  "House Wren": {
+    "precision": 0.6818181818181818,
+    "recall": 0.5,
+    "f1-score": 0.5769230769230769,
+    "support": 30.0
+  },
+  "Marsh Wren": {
+    "precision": 0.7586206896551724,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7457627118644068,
+    "support": 30.0
+  },
+  "Rock Wren": {
+    "precision": 0.7333333333333333,
+    "recall": 0.7333333333333333,
+    "f1-score": 0.7333333333333333,
+    "support": 30.0
+  },
+  "Winter Wren": {
+    "precision": 0.7368421052631579,
+    "recall": 0.9333333333333333,
+    "f1-score": 0.8235294117647058,
+    "support": 30.0
+  },
+  "Common Yellowthroat": {
+    "precision": 0.8387096774193549,
+    "recall": 0.8666666666666667,
+    "f1-score": 0.8524590163934426,
+    "support": 30.0
+  },
+  "accuracy": 0.7462892647566448,
+  "macro avg": {
+    "precision": 0.7565112190200611,
+    "recall": 0.7482269423107819,
+    "f1-score": 0.7427890276795052,
+    "support": 5794.0
+  },
+  "weighted avg": {
+    "precision": 0.7565207223940861,
+    "recall": 0.7462892647566448,
+    "f1-score": 0.7418942477454741,
+    "support": 5794.0
+  }
+}
