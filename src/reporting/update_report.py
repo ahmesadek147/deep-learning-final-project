@@ -203,7 +203,6 @@ def build_final_results() -> str:
 SECTIONS: dict[str, Callable[[], str]] = {
     "transfer_study": build_transfer_study,
     "p4_architectures": build_p4_architectures,
-    "eval_geometry": build_eval_geometry,
     "final_results": build_final_results,
 }
 
