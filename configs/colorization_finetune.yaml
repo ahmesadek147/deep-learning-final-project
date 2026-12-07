@@ -1,0 +1,45 @@
+# Milestone 2, Task 2.1: colorization U-Net on the P5 EfficientNet-B0 encoder.
+# Experiment 2: decoder alone for 5 epochs, then the encoder is fine-tuned at a 10x smaller lr.
+#   python -m src.training.train_colorization --config configs/colorization_finetune.yaml
+# Experiment 1 (encoder frozen): configs/colorization.yaml
+seed: 42
+device: auto
+
+data:
+  image_size: 224
+  batch_size: 32            # fits a Colab T4 (16 GB) with mixed precision
+  num_workers: 2
+  split_manifest: outputs/splits/cub_train_val_v2_seed42.json
+  crop_scale: [0.6, 1.0]    # same RandomResizedCrop as Milestone 1; no colour jitter
+  max_train_samples: null   # set e.g. 64 for a smoke test
+  max_val_samples: null
+
+encoder:
+  name: p5_efficientnet_b0  # or p4_residual (scratch CNN comparison)
+  # Colab path after the Drive shortcut setup (plan section 4.1):
+  checkpoint: /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth
+  imagenet: false
+
+model:
+  decoder_channels: [256, 128, 64, 32]   # 7->14->28->56->112, then 224 with the grey input
+  head_channels: 32
+
+training:
+  epochs: 30
+  learning_rate: 0.001      # decoder (AdamW); cosine decay after 1 warm-up epoch
+  weight_decay: 0.0001
+  unfreeze_epoch: 6         # epochs 1-5 frozen, from epoch 6 the encoder trains too
+  encoder_lr_factor: 0.1    # encoder lr = 0.1 x decoder lr once unfrozen
+  mixed_precision: true
+  grad_clip: 1.0
+  warmup_epochs: 1
+  patience: 6               # early stop after 6 epochs without a better val PSNR
+
+checkpoint:
+  dir: /content/drive/MyDrive/CUB_Team_Models/M2_colorization
+  run_name: unet_effb0_finetune
+
+mlflow:
+  enabled: true
+  experiment_name: CUB_M2_Colorization
+  tracking_uri: sqlite:////content/drive/MyDrive/CUB_Team_Models/M2_colorization/mlflow.db
