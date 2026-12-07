@@ -9,7 +9,7 @@
 
 **Environment:** Python 3.14, PyTorch 2.9.1+cu128, torchvision 0.24.1+cu128, NVIDIA RTX 3050 Laptop GPU
 
-> This report is assembled from persisted repository artifacts and MLflow records. No model was retrained for report preparation. Historical legacy results and the corrected leakage-safe P5 result are labeled separately.
+> This report is assembled from persisted repository artifacts and MLflow records. No model was retrained for report preparation. Historical legacy results and the corrected leakage-safe P4 and P5 results are labeled separately.
 
 ## 1. Introduction
 
@@ -28,7 +28,7 @@ Two split generations must be distinguished:
 | Split generation | Train | Validation | Use |
 |---|---:|---:|---|
 | Legacy random split (`seed=42`) | 4,796 | 1,198 | Historical P4/P5 searches and their original evaluations |
-| Corrected `stratified_group_v2` | 4,794 | 1,200 | Corrected P5 training and final corrected P5 test evaluation |
+| Corrected `stratified_group_v2` | 4,794 | 1,200 | Corrected P4 and P5 training, model selection and final test evaluations |
 | Untouched test split | - | - | 5,794 images, used only for final evaluation |
 
 ## 3. Exploratory Data Analysis
@@ -78,15 +78,17 @@ The corrected split groups identical image hashes before splitting and uses a de
 
 Manifest SHA-256: `6b003471157d8245087172e0792843b2413d0e8e5c5529f2ce534d82bb1925b2`
 
-The historical searches and their checkpoints were not retroactively changed. The corrected P5 run is a new, separately namespaced experiment; legacy and corrected numbers must not be conflated.
+The historical searches and their checkpoints were not retroactively changed. The corrected P4 and P5 runs are new, separately namespaced experiments; legacy and corrected numbers must not be conflated.
 
 ## 6. Classification Models
 
 ### 6.1 P4 Scratch CNN
 
-`src/models/simple_cnn.py` implements a modular `SimpleCNN` for 200 classes. It contains three convolutional blocks (convolution, batch normalization, ReLU, and 2x2 max pooling), a 256-channel convolution with batch normalization and ReLU, adaptive global average pooling, dropout, and a 200-way linear classifier. It is trained from scratch (`pretrained=false`).
+The P4 scratch model was developed in four stages: an initial baseline, an architecture comparison, a depth × width Grid Search, and a final longer training run with stronger regularization. Every stage after the baseline uses the corrected `stratified_group_v2` split, and every selection is made on validation macro F1.
 
-Historical P4 configuration used 15 epochs, AdamW, mixed precision when CUDA was available, and an effective batch size of 16. P4 Grid Search evaluated all 8 configurations formed by learning rate, weight decay, and dropout values.
+**Initial baseline (legacy split).** `src/models/simple_cnn.py` implements a `SimpleCNN` with three convolutional blocks (convolution, batch normalization, ReLU, 2x2 max pooling), a 256-channel convolution with batch normalization and ReLU, adaptive global average pooling, dropout and a 200-way linear classifier. Its first Grid Search (8 configurations of learning rate, weight decay and dropout, 15 epochs, legacy split) reached only 5.94% test accuracy (Section 8). This weak result motivated the architecture work below.
+
+**Architecture comparison.** `src/models/p4_variants.py` adds two deeper designs. The delayed-pooling CNN uses stages of two 3x3 convolutions and keeps full resolution in its first stage. The residual CNN uses the same stages with a skip connection around each pair of convolutions, using a 1x1 projection where the channel count changes. All three were trained for 10 epochs under identical settings:
 
 <!-- AUTO:p4_architectures -->
 Three from-scratch architectures were compared on identical data, seed, augmentation, learning rate, weight decay and epoch budget (`configs/p4_architecture.yaml`): the baseline `SimpleCNN`, a delayed-pooling CNN that keeps spatial resolution for longer, and a residual CNN with projection shortcuts. Selection is by validation macro F1.
@@ -100,22 +102,47 @@ Three from-scratch architectures were compared on identical data, seed, augmenta
 The strongest scratch architecture is **residual_cnn** at 3.54% validation macro F1. That is +0.54 macro-F1 points against the `SimpleCNN` baseline, whose single 256-channel bottleneck before global average pooling leaves only 256 features to separate 200 classes.
 <!-- /AUTO:p4_architectures -->
 
+The delayed-pooling and residual CNNs differ by only 44,064 parameters, the 1x1 shortcut projections. Without skip connections the deeper network learned slowest; with them it learned fastest, which is consistent with skip connections easing gradient flow. All scores are low after 10 epochs and the gaps are small, so this ranking is a short-budget signal. The residual CNN was still improving at its last epoch, which supported longer training in the next stages.
+
+**Final P4 model.** The residual CNN selected by the Grid Search (Section 7: depth 5, base width 32, 3,606,728 parameters, `max_channels=384`, dropout 0.3) was retrained from scratch for 260 epochs with batch-level Mixup/CutMix, label smoothing and a warmup + cosine learning-rate schedule (`src/training/p4_mixup.py`, `configs/p4_mixup_260.yaml`):
+
+| Setting | Value |
+|---|---|
+| Mixup / CutMix | Applied to 80% of batches; half Mixup (alpha 0.8), half CutMix (alpha 1.0) |
+| Label smoothing | 0.1, on the training loss only |
+| Schedule | 5-epoch linear warmup, then cosine decay from 1e-3 to 1e-5 |
+| Unchanged from the grid | Split, seed, image size 224, batch size 16, AdamW, weight decay 0.0001, per-image augmentation |
+| Selection | Best validation macro F1 over all 260 epochs; early stopping disabled |
+
+The Mixup/CutMix hyperparameters were set to common defaults and were not tuned, because each 260-epoch run takes about five hours on a free Colab T4 GPU.
+
 ### 6.2 P5 ResNet18 Transfer Learning
 
 `src/models/transfer_learning.py` constructs ImageNet-pretrained ResNet18, freezes the backbone for the selected best configuration, and replaces the original fully connected layer with dropout 0.2 plus a trainable 200-class linear head. The corrected P5 run used batch size 8, AdamW, learning rate 0.001, weight decay 0.0001, AMP, and a 10-epoch limit.
 
 ## 7. Hyperparameter Optimization
 
-P4 uses exhaustive Grid Search: 8 configurations from 2 learning rates x 2 weight decays x 2 dropout values. P5 uses reproducible seeded Random Search: 8 unique trials sampled from a 36-configuration space (3 learning rates x 2 weight decays x 3 dropout values x 2 backbone-freezing choices).
+P4 uses exhaustive Grid Search. The final P4 grid searched the residual CNN's capacity on the corrected split: depth {4, 5} x base width {24, 32}, 4 trials of 40 epochs each, with learning rate and weight decay fixed (`docs/P4_GRID_DEPTH_WIDTH_RESULTS.md`). The initial SimpleCNN grid (8 configurations from 2 learning rates x 2 weight decays x 2 dropout values, legacy split) is kept as the historical baseline. P5 uses reproducible seeded Random Search: 8 unique trials sampled from a 36-configuration space (3 learning rates x 2 weight decays x 3 dropout values x 2 backbone-freezing choices).
 
-Historical best configurations were:
+**P4 residual CNN grid (corrected split, 40 epochs):**
+
+| Trial | Depth | Base width | Parameters | Val accuracy | Val macro F1 | Val loss | Training time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| trial-01 | 4 | 24 | 724,040 | 13.75% | 12.07% | 4.2005 | 25.5 min |
+| trial-02 | 4 | 32 | 1,268,680 | 15.67% | 13.53% | 4.1970 | 31.0 min |
+| trial-03 | 5 | 24 | 2,829,128 | 31.33% | 29.16% | 3.0628 | 28.4 min |
+| **trial-04** | **5** | **32** | **3,606,728** | **31.92%** | **30.13%** | **3.0525** | **33.4 min** |
+
+Depth produced the largest gain: going from depth 4 to 5 raised validation macro F1 by about 17 points at both widths, while widening from 24 to 32 at depth 5 added under 1 point. All four trials were still improving at epoch 40, which motivated the longer final run in Section 6.1. On the official test split, the trial-04 grid winner reached 32.69% accuracy and 32.45% macro F1 (Section 8).
+
+Historical best configurations of the original searches (legacy split) were:
 
 | Part | Search | Best configuration | Best validation accuracy | Best validation macro F1 | Best validation loss |
 |---|---|---|---:|---:|---:|
-| P4 | Grid, trial 003 | lr 0.001, wd 0.00001, dropout 0.2 | 5.8431% | 4.3671% | 4.61538 |
+| P4 (initial SimpleCNN) | Grid, trial 003 | lr 0.001, wd 0.00001, dropout 0.2 | 5.8431% | 4.3671% | 4.61538 |
 | P5 | Random, trial 005 | lr 0.001, wd 0.0001, dropout 0.2, frozen backbone | 45.3255% | 43.3089% | 2.16270 |
 
-The recorded search wall-clock spans were 7,732.527 seconds for P4 and 5,238.028 seconds for P5. P4 and P5 use different architectures, batch sizes, training configurations, and search spaces. Consequently, their scores do not isolate Grid Search versus Random Search, and Random Search is not declared superior from these results.
+The recorded search wall-clock spans were 7,732.527 seconds for the initial P4 grid and 5,238.028 seconds for P5; the residual grid used 7,100 seconds of recorded training time. P4 and P5 use different architectures, batch sizes, training configurations, and search spaces. Consequently, their scores do not isolate Grid Search versus Random Search, and Random Search is not declared superior from these results.
 
 Details and timing evidence are in `outputs/final_submission/search_comparison.md`.
 
@@ -130,7 +157,7 @@ The random search in section 7 varied four factors at once and only ever fine-tu
 | efficientnet_b0-frozen-lr1e-3 | efficientnet_b0 | frozen | 0.001 | 9 | 47.42% | 45.11% | 2.1109 |
 | resnet18-frozen-lr1e-3 | resnet18 | frozen | 0.001 | 10 | 44.25% | 40.95% | 2.3354 |
 
-Fine-tuning at an appropriate learning rate outperforms the frozen backbone by 25.65 macro-F1 points (efficientnet_b0-finetune-lr1e-4 at 70.76% against efficientnet_b0-frozen-lr1e-3 at 45.11%). In the original random search every fine-tuned trial scored between 1.92% and 5.76% accuracy; the cause was the learning rate, not fine-tuning itself.
+Fine-tuning at an appropriate learning rate outperforms the frozen backbone by 25.65 macro-F1 points (efficientnet_b0-finetune-lr1e-4 at 70.76% against efficientnet_b0-frozen-lr1e-3 at 45.11%). In the original random search every fine-tuned trial scored between 1.92% and 5.76% accuracy; the cause was the learning rate, not fine-tuning itself. See section 12.1.
 
 Across the two pretrained architectures: efficientnet_b0 peaks at 70.76% macro F1 (efficientnet_b0-finetune-lr1e-4); resnet18 peaks at 63.05% macro F1 (resnet18-finetune-lr1e-4).
 
@@ -149,6 +176,25 @@ These results use the original legacy split-trained checkpoints and are retained
 |---|---|---:|---:|---:|---:|---:|
 | P4 Scratch CNN | `outputs/checkpoints/p4_grid/grid-18850aea-trial-003/best_model.pth` | 4.58949 | 5.9372% | 6.3863% | 5.9414% | 4.5710% |
 | P5 ResNet18 Transfer | `outputs/checkpoints/p5_random/random-618382b5-trial-005/best_model.pth` | 2.18142 | 45.3918% | 53.5463% | 45.7139% | 44.2733% |
+
+### Final P4 model — residual CNN with Mixup/CutMix
+
+Validation macro F1 selected epoch 221 of 260. Before the test set was used, horizontal-flip test-time augmentation (averaging the softmax of each image and its mirror) was compared on validation: it raised validation accuracy from 59.58% to 60.50% and macro F1 from 58.44% to 59.27%, so it was used for the single official test evaluation.
+
+| Split | Images | Loss | Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Validation (epoch 221, no TTA) | 1,200 | 2.13506 | 59.5833% | 62.5735% | 60.4854% | 58.4400% |
+| Official test (flip TTA) | 5,794 | 2.05185 | 60.7180% | 62.7583% | 60.9233% | 60.7253% |
+
+| P4 stage | Official test accuracy | Official test macro F1 |
+|---|---:|---:|
+| Initial SimpleCNN grid (legacy split) | 5.94% | 4.57% |
+| Residual grid winner, trial 04, 40 epochs | 32.69% | 32.45% |
+| **Residual + Mixup/CutMix, epoch 221, flip TTA** | **60.72%** | **60.73%** |
+
+Mixup/CutMix slowed early learning (23.33% validation accuracy at epoch 40, against 31.92% for the grid run) but kept improving much longer; validation scores levelled off in the 56–59% range from about epoch 150. Test and validation scores agree (about 60%), so the model generalizes to unseen images. The test loss is the negative log-likelihood of the flip-averaged probabilities. Training accuracy in this run is measured against the dominant label of each mixed image and is not comparable with other runs. Evidence: `outputs/evaluation/p4_study_winner/`, `outputs/p4_scoped/runs/p4_residual_mix260/` and `outputs/P4_Unseen_Test_Results/` (grid winner; evaluated in Colab outside the CLI).
+
+![P4 final run validation macro F1](../p4_scoped/runs/p4_residual_mix260/macro_f1.png)
 
 ### Final P5 model — fine-tuned EfficientNet-B0
 
@@ -188,7 +234,7 @@ All figures below are measured on the untouched 5,794-image `Multimodal-Fatima/C
 Rows appear here only once their `metrics.json` exists; nothing is carried over by hand.
 <!-- /AUTO:final_results -->
 
-Training curves use actual MLflow epoch histories for the historical best trials. P4 shows slow learning and substantial underfitting. P5 converges faster through transfer learning; validation loss reaches its minimum at epoch 8 and then increases, consistent with mild overfitting after that point. These observations are documented in `outputs/final_submission/training_curves_analysis.md`.
+Training curves below use actual MLflow epoch histories for the historical best trials. The historical P4 SimpleCNN shows slow learning and substantial underfitting; the final P4 model's curves are in `outputs/p4_scoped/runs/p4_residual_mix260/`. P5 converges faster through transfer learning; validation loss reaches its minimum at epoch 8 and then increases, consistent with mild overfitting after that point. These observations are documented in `outputs/final_submission/training_curves_analysis.md`.
 
 ![Training and validation loss](figures/training_curves/loss_curves.png)
 
@@ -230,8 +276,10 @@ The paper *Explain via Any Concept: Concept Bottleneck Model with Open Vocabular
 
 ## 12. Discussion and Limitations
 
-- The scratch CNN remains underfit at the recorded training budget and is substantially weaker than transfer learning.
-- The corrected P5 result is leakage-safe for the identified duplicate group, but the historical P4/P5 searches were not rerun on the corrected split.
+- The scratch CNN improved from 5.94% (initial SimpleCNN) to 60.72% test accuracy (residual CNN with Mixup/CutMix), but remains 13.9 points below the pretrained EfficientNet-B0 (74.63%).
+- The final P4 and P5 results are leakage-safe for the identified duplicate group, but the initial SimpleCNN grid and the ResNet18 random search were not rerun on the corrected split.
+- The final P4 run changed several settings at once (Mixup/CutMix, label smoothing, schedule, length), so it measures the combined effect of the new recipe; its Mixup/CutMix settings were not tuned.
+- The P4 architecture comparison used only 10 epochs, so its ranking is a short-budget signal.
 - The corrected P5 test result is based on one selected checkpoint and one untouched test evaluation.
 - Class-level performance is uneven; fine-grained seabird and related-species confusions remain prominent in the historical error analysis.
 - The RTX 3050's memory constrained batch sizes and contributed to a relatively short corrected training budget.
@@ -240,30 +288,6 @@ The paper *Explain via Any Concept: Concept Bottleneck Model with Open Vocabular
 
 ## 13. Conclusion and Future Work
 
-The final P5 EfficientNet-B0 achieved 74.6289% accuracy and 74.2789% macro F1 on the 5,794-image official test set. Selection used the corrected validation split. The earlier corrected ResNet18 achieved 44.9603% test accuracy and 44.1557% test macro F1.
+The final P5 EfficientNet-B0 achieved 74.6289% accuracy and 74.2789% macro F1 on the 5,794-image official test set. The final P4 scratch residual CNN, trained with Mixup/CutMix, achieved 60.7180% accuracy and 60.7253% macro F1 on the same test set, up from 32.69% for the 40-epoch grid winner and 5.94% for the initial SimpleCNN. Both selections used the corrected validation split. The earlier corrected ResNet18 achieved 44.9603% test accuracy and 44.1557% test macro F1.
 
-Future work should rerun the full P4/P5 comparisons under the corrected split if strictly comparable results are required, expand training under a controlled compute budget, and investigate class-balanced or fine-grained modeling. Milestone 2 will address image colorization and image captioning.
-
-## 14. Team Contributions
-
-The repository does not contain a verified team-contribution record. Replace the following placeholders with the team's approved allocation before submission:
-
-| Team member | Verified contribution |
-|---|---|
-| Member 1 | `[To be completed by the team]` |
-| Member 2 | `[To be completed by the team]` |
-| Member 3 | `[To be completed by the team]` |
-
-## 15. References
-
-1. Wah, C., Branson, S., Welinder, P., Perona, P., and Belongie, S. *The Caltech-UCSD Birds-200-2011 Dataset*. California Institute of Technology, 2011.
-
-2. `Multimodal-Fatima/CUB_train` and `Multimodal-Fatima/CUB_test`, Hugging Face Datasets.
-
-3. He, K., Zhang, X., Ren, S., and Sun, J. “Deep Residual Learning for Image Recognition.” *CVPR*, 2016.
-
-4. *Explain via Any Concept: Concept Bottleneck Model with Open Vocabulary Concepts.* *ECCV*, 2024. [Paper PDF](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/11588.pdf).
-
-5. Paszke, A. et al. “PyTorch: An Imperative Style, High-Performance Deep Learning Library.” *NeurIPS*, 2019.
-
-6. Zaharia, M. et al. “Accelerating the Machine Learning Lifecycle with MLflow.” *IEEE Data Engineering Bulletin*, 2018.
+Future work should rerun the initial P4/P5 searches under the corrected split if strictly comparable results are required, tune the Mixup/CutMix settings, expand training under a controlled compute budget, and investigate class-balanced or fine-grained modeling. Milestone 2 will address image colorization and image captioning.
