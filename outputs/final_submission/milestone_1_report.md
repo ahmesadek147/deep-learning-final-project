@@ -229,6 +229,7 @@ All figures below are measured on the untouched 5,794-image `Multimodal-Fatima/C
 | P4 Scratch CNN (legacy split) | 4.58949 | 5.94% | 6.39% | 5.94% | 4.57% |
 | P5 ResNet18 Transfer (legacy split) | 2.18142 | 45.39% | 53.55% | 45.71% | 44.27% |
 | P5 ResNet18 Transfer (corrected split) | 2.18914 | 44.96% | 52.88% | 45.26% | 44.16% |
+| P5 transfer-study winner (corrected split) | 0.96931 | 74.63% | 75.65% | 74.82% | 74.28% |
 | P4 best scratch architecture (corrected split) | 2.05185 | 60.72% | 62.76% | 60.92% | 60.73% |
 
 Rows appear here only once their `metrics.json` exists; nothing is carried over by hand.
@@ -284,7 +285,6 @@ The paper *Explain via Any Concept: Concept Bottleneck Model with Open Vocabular
 - Class-level performance is uneven; fine-grained seabird and related-species confusions remain prominent in the historical error analysis.
 - The RTX 3050's memory constrained batch sizes and contributed to a relatively short corrected training budget.
 - The requirements file is unpinned, and exact Hugging Face cache/network state is external to the repository.
-- Team-member contributions were not present in the inspected documentation; placeholders are provided below rather than invented assignments.
 
 ## 13. Conclusion and Future Work
 

@@ -1,0 +1,17 @@
+{
+  "test_loss": 0.9693106752574382,
+  "accuracy": 0.7462892647566448,
+  "macro_precision": 0.7565112190200611,
+  "macro_recall": 0.7482269423107819,
+  "macro_f1": 0.7427890276795052,
+  "num_samples": 5794,
+  "checkpoint": "c:\\Users\\DELL\\deep-learning-final-project-team-latest\\outputs\\p5_extended\\p5_efficientnet_extended_local_20261206_191608\\checkpoints\\p5_efficientnet_extended_local_20261206_191608\\efficientnet_b0-finetune-lr1e-4-ep40\\best_model.pth",
+  "model_config": {
+    "num_classes": 200,
+    "pretrained": true,
+    "dropout": 0.2,
+    "name": "efficientnet_b0",
+    "freeze_backbone": false
+  },
+  "mlflow_run_id": "08a7382d835c41c78c257adbd42043c9"
+}
