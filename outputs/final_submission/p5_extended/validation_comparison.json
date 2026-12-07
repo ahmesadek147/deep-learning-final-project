@@ -11,7 +11,7 @@
     "val_macro_f1": 0.7075504475109401
   },
   "extended_rerun_reloaded_validation": {
-    "checkpoint": "c:\\Users\\DELL\\deep-learning-final-project-team-latest\\outputs\\p5_extended\\p5_efficientnet_extended_local_20261206_191608\\checkpoints\\p5_efficientnet_extended_local_20261206_191608\\efficientnet_b0-finetune-lr1e-4-ep40\\best_model.pth",
+    "checkpoint": "outputs/checkpoints/p5_efficientnet_extended/efficientnet_b0-finetune-lr1e-4-ep40/best_model.pth",
     "checkpoint_sha256": "4e2c146a9ca700e3ad2e39d7504a55b22a1a044ef9e3e50d5e702ffe2d8e50b5",
     "epochs_run": 20,
     "best_epoch": 15,
@@ -30,7 +30,7 @@
     "delta_accuracy_pp": 1.6666666666666607,
     "winner": "extended_rerun",
     "extended_helped": true,
-    "selected_checkpoint": "c:\\Users\\DELL\\deep-learning-final-project-team-latest\\outputs\\p5_extended\\p5_efficientnet_extended_local_20261206_191608\\checkpoints\\p5_efficientnet_extended_local_20261206_191608\\efficientnet_b0-finetune-lr1e-4-ep40\\best_model.pth",
+    "selected_checkpoint": "outputs/checkpoints/p5_efficientnet_extended/efficientnet_b0-finetune-lr1e-4-ep40/best_model.pth",
     "selected_checkpoint_sha256": "4e2c146a9ca700e3ad2e39d7504a55b22a1a044ef9e3e50d5e702ffe2d8e50b5"
   }
 }

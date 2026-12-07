@@ -5,7 +5,9 @@
   "macro_recall": 0.7482269423107819,
   "macro_f1": 0.7427890276795052,
   "num_samples": 5794,
-  "checkpoint": "c:\\Users\\DELL\\deep-learning-final-project-team-latest\\outputs\\p5_extended\\p5_efficientnet_extended_local_20261206_191608\\checkpoints\\p5_efficientnet_extended_local_20261206_191608\\efficientnet_b0-finetune-lr1e-4-ep40\\best_model.pth",
+  "checkpoint": "outputs/checkpoints/p5_efficientnet_extended/efficientnet_b0-finetune-lr1e-4-ep40/best_model.pth",
+  "checkpoint_sha256": "4e2c146a9ca700e3ad2e39d7504a55b22a1a044ef9e3e50d5e702ffe2d8e50b5",
+  "checkpoint_drive_folder": "https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8?usp=drive_link",
   "model_config": {
     "num_classes": 200,
     "pretrained": true,

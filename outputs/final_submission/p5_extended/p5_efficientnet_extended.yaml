@@ -35,13 +35,13 @@ common:
     pretrained: true
     dropout: 0.2
   checkpoint:
-    save_dir: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\checkpoints
-    namespace: p5_efficientnet_extended_local_20261206_191608
+    save_dir: outputs/checkpoints
+    namespace: p5_efficientnet_extended
   mlflow:
-    experiment_name: CUB_P5_Extended_Local_20261206_191608
-    tracking_uri: sqlite:///c:/Users/DELL/deep-learning-final-project-team-latest/outputs/p5_extended/p5_efficientnet_extended_local_20261206_191608/mlflow.db
-output_dir: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\transfer_study
-final_report_path: c:\Users\DELL\deep-learning-final-project-team-latest\outputs\p5_extended\p5_efficientnet_extended_local_20261206_191608\p5_extended_report.md
+    experiment_name: CUB_P5_Extended
+    tracking_uri: sqlite:///outputs/mlflow.db
+output_dir: outputs/transfer_study_extended
+final_report_path: outputs/final_submission/p5_extended_report.md
 runs:
 - label: efficientnet_b0-finetune-lr1e-4-ep40
   note: Fresh persistent local rerun (40-epoch cap, patience 5) of efficientnet_b0-finetune-lr1e-4.
