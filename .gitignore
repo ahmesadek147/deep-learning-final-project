@@ -19,7 +19,7 @@ mlartifacts/
 outputs/checkpoints/
 
 # Dataset files (downloaded from Hugging Face on demand)
-data/
+/data/
 *.zip
 *.tar.gz
 
@@ -48,6 +48,8 @@ outputs/*
 !outputs/transfer_study/
 !outputs/p4_scoped/
 !outputs/final_submission/
+!outputs/colorization/
+!outputs/captions/
 
 # Inside p4_scoped, keep the summaries and curves but not the resumable
 # per-epoch state files, which are large and machine-specific.
