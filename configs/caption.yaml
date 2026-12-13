@@ -1,0 +1,53 @@
+# Milestone 2, Task 2.2: image captioning decoder on the frozen P5 EfficientNet-B0 encoder.
+#   python -m src.cli train --task caption --config configs/caption.yaml
+#   python -m src.cli predict --task caption --image bird.jpg \
+#     --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth
+seed: 42
+device: auto
+
+data:
+  image_size: 224
+  batch_size: 64
+  num_workers: 2
+  split_manifest: outputs/splits/cub_train_val_v2_seed42.json
+  captions_table: outputs/captions/clean_captions.json
+  vocab_path: outputs/captions/vocab.json
+  # Pre-extracted frozen encoder features (7x7x1280 for EfficientNet-B0).
+  # Set to null (or override with --features-dir) to load images directly.
+  features_dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning/features
+  max_length: 27             # 95th percentile of train caption words (25) + <start> and <end>
+  min_word_freq: 5           # yields 1,143 tokens (<0.6% <unk> on val/test)
+  eval_resize: squash
+  max_train_samples: null    # set e.g. 64 for a smoke test
+  max_val_samples: null
+
+encoder:
+  name: p5_efficientnet_b0   # or p4_residual (optional comparison)
+  # Colab path after the Drive shortcut setup (plan section 4.1):
+  checkpoint: /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth
+  freeze: true               # required by project brief section 6.2
+  imagenet: false
+
+model:
+  decoder_type: lstm_attention
+  embed_dim: 256
+  attention_dim: 256
+  hidden_dim: 512
+  dropout: 0.3
+
+training:
+  epochs: 25
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  patience: 6                # early stop after 6 epochs without a better val BLEU-4 / loss
+  beam_size: 3
+
+checkpoint:
+  dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning
+  run_name: lstm_attn_effb0
+
+mlflow:
+  enabled: true
+  experiment_name: CUB_M2_Captioning
+  tracking_uri: sqlite:////content/drive/MyDrive/CUB_Team_Models/M2_captioning/mlflow.db
