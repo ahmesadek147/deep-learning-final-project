@@ -1,0 +1,137 @@
+{
+  "split_manifest": "outputs/splits/cub_train_val_v2_seed42.json",
+  "manifest_sha256": "6b003471157d8245087172e0792843b2413d0e8e5c5529f2ce534d82bb1925b2",
+  "images_per_split": {
+    "train": 4794,
+    "validation": 1200,
+    "test": 5794
+  },
+  "captions_per_split": {
+    "train": 47428,
+    "validation": 11865,
+    "test": 57265
+  },
+  "empty_caption_images": {
+    "train": 0,
+    "validation": 0,
+    "test": 0
+  },
+  "typo_corrections_count": 407,
+  "vocabulary": {
+    "built_on_split": "train",
+    "min_freq": 5,
+    "vocab_size": 1143,
+    "num_words": 1139,
+    "special_tokens": [
+      "<pad>",
+      "<start>",
+      "<end>",
+      "<unk>"
+    ],
+    "max_caption_words": 25,
+    "max_length": 27,
+    "length_percentile": 95.0
+  },
+  "unk_stats": {
+    "train": {
+      "total_tokens": 726654,
+      "unk_tokens": 3365,
+      "unk_rate": 0.004630814665576739,
+      "known_rate": 0.9953691853344233
+    },
+    "validation": {
+      "total_tokens": 181357,
+      "unk_tokens": 1059,
+      "unk_rate": 0.005839311413400089,
+      "known_rate": 0.9941606885865999
+    },
+    "test": {
+      "total_tokens": 876038,
+      "unk_tokens": 5037,
+      "unk_rate": 0.0057497505815957755,
+      "known_rate": 0.9942502494184042
+    }
+  },
+  "length_stats": {
+    "train": {
+      "num_captions": 47428,
+      "min_words": 3,
+      "mean_words": 15.3212,
+      "median_words": 14.0,
+      "p90_words": 21.0,
+      "p95_words": 25.0,
+      "p98_words": 29.0,
+      "p99_words": 32.0,
+      "max_words": 60,
+      "chosen_percentile": 95.0,
+      "recommended_max_words": 25,
+      "recommended_max_length": 27,
+      "truncated_captions": 1935,
+      "truncated_share": 0.04079868432149785
+    },
+    "validation": {
+      "num_captions": 11865,
+      "min_words": 5,
+      "mean_words": 15.285,
+      "median_words": 14.0,
+      "p90_words": 21.0,
+      "p95_words": 24.0,
+      "p98_words": 28.0,
+      "p99_words": 32.0,
+      "max_words": 50,
+      "chosen_percentile": 95.0,
+      "recommended_max_words": 24,
+      "recommended_max_length": 26,
+      "truncated_captions": 562,
+      "truncated_share": 0.04736620311841551
+    },
+    "test": {
+      "num_captions": 57265,
+      "min_words": 4,
+      "mean_words": 15.298,
+      "median_words": 14.0,
+      "p90_words": 21.0,
+      "p95_words": 24.0,
+      "p98_words": 28.0,
+      "p99_words": 32.0,
+      "max_words": 60,
+      "chosen_percentile": 95.0,
+      "recommended_max_words": 24,
+      "recommended_max_length": 26,
+      "truncated_captions": 2743,
+      "truncated_share": 0.04790011350737798
+    }
+  },
+  "min_freq_comparison": {
+    "1": {
+      "vocab_size": 3268,
+      "train_unk_rate": 0.0,
+      "validation_unk_rate": 0.002420639953241397,
+      "test_unk_rate": 0.0022544684134706487
+    },
+    "3": {
+      "vocab_size": 1490,
+      "train_unk_rate": 0.0030083093191532696,
+      "validation_unk_rate": 0.0044883847880148,
+      "test_unk_rate": 0.004334286868834457
+    },
+    "5": {
+      "vocab_size": 1143,
+      "train_unk_rate": 0.004630814665576739,
+      "validation_unk_rate": 0.005839311413400089,
+      "test_unk_rate": 0.0057497505815957755
+    },
+    "10": {
+      "vocab_size": 792,
+      "train_unk_rate": 0.007822154698109417,
+      "validation_unk_rate": 0.008872003837734413,
+      "test_unk_rate": 0.008673139749645562
+    }
+  },
+  "artifacts": {
+    "clean_captions": "outputs/captions/clean_captions.json",
+    "vocab": "outputs/captions/vocab.json",
+    "typo_corrections": "outputs/captions/typo_corrections.json",
+    "length_plot": "outputs/captions/caption_length_distribution.png"
+  }
+}

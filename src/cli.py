@@ -1,12 +1,40 @@
-"""Command-line entry point for classification experiments."""
+"""Unified command-line entry point for classification, colorization, and captioning.
+
+Examples::
+
+    # Classification (Milestone 1)
+    python -m src.cli train --task classification --config configs/experiment.yaml
+    python -m src.cli predict --task classification --image bird.jpg --checkpoint best_model.pth
+
+    # Image Colorization (Milestone 2, Task 2.1)
+    python -m src.cli train --task colorization --config configs/colorization.yaml
+    python -m src.cli predict --task colorization --image bird.jpg --checkpoint best_model.pth --output out.png
+
+    # Image Captioning (Milestone 2, Task 2.2)
+    python -m src.cli train --task caption --config configs/caption.yaml
+    python -m src.cli predict --task caption --image bird.jpg --checkpoint best_model.pth
+"""
+from __future__ import annotations
+
 import argparse
+import importlib
+import inspect
+import json
 from pathlib import Path
 
-from src.predict import predict_image
-from src.training.run_training import run_training
-from src.training.experiment_config import EXPERIMENTS, load_experiment_config
-from src.training.search import run_search
+import yaml
+
 from src.evaluation import run_final_evaluation
+from src.predict import predict_image
+from src.training.experiment_config import EXPERIMENTS, load_experiment_config
+from src.training.run_training import run_training
+from src.training.search import run_search
+
+DEFAULT_CONFIGS = {
+    "classification": Path("configs/experiment.yaml"),
+    "colorization": Path("configs/colorization.yaml"),
+    "caption": Path("configs/caption.yaml"),
+}
 
 
 def load_part_configs(path: Path, part: str) -> list[tuple[str, dict]]:
@@ -15,31 +43,260 @@ def load_part_configs(path: Path, part: str) -> list[tuple[str, dict]]:
     return [(name, load_experiment_config(path, name)) for name in parts]
 
 
-def main() -> None:
+def _deep_merge(base: dict, override: dict) -> dict:
+    merged = dict(base)
+    for key, value in (override or {}).items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            merged[key] = _deep_merge(base[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_caption_config(path: str | Path | None = None, overrides: dict | None = None) -> dict:
+    """Load ``configs/caption.yaml`` and merge CLI overrides."""
+    config: dict = {}
+    if path is not None:
+        config = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return _deep_merge(config, overrides or {})
+
+
+def _build_m2_overrides(args: argparse.Namespace) -> dict:
+    """Translate shared Milestone 2 CLI flags into a nested config override dict."""
+    overrides: dict = {}
+    if args.device is not None:
+        overrides["device"] = args.device
+    if args.encoder_checkpoint is not None:
+        overrides.setdefault("encoder", {})["checkpoint"] = args.encoder_checkpoint
+    if args.checkpoint_dir is not None:
+        overrides.setdefault("checkpoint", {})["dir"] = args.checkpoint_dir
+    if args.run_name is not None:
+        overrides.setdefault("checkpoint", {})["run_name"] = args.run_name
+    if args.tracking_uri is not None:
+        overrides.setdefault("mlflow", {})["tracking_uri"] = args.tracking_uri
+    if args.epochs is not None:
+        overrides.setdefault("training", {})["epochs"] = args.epochs
+    if args.unfreeze_epoch is not None:
+        overrides.setdefault("training", {})["unfreeze_epoch"] = args.unfreeze_epoch
+    if args.max_train_samples is not None:
+        overrides.setdefault("data", {})["max_train_samples"] = args.max_train_samples
+    if args.max_val_samples is not None:
+        overrides.setdefault("data", {})["max_val_samples"] = args.max_val_samples
+    if args.split_manifest is not None:
+        overrides.setdefault("data", {})["split_manifest"] = str(args.split_manifest)
+    if args.eval_resize is not None:
+        overrides.setdefault("data", {})["eval_resize"] = args.eval_resize
+    if args.features_dir is not None:
+        overrides.setdefault("data", {})["features_dir"] = args.features_dir
+    if args.vocab_override is not None:
+        overrides.setdefault("data", {})["vocab_path"] = str(args.vocab_override)
+    if args.max_length is not None:
+        overrides.setdefault("data", {})["max_length"] = args.max_length
+    if args.beam_size_override is not None:
+        overrides.setdefault("training", {})["beam_size"] = args.beam_size_override
+    return overrides
+
+
+def run_colorization_training(config: dict, resume: bool = False) -> dict:
+    """Thin hook delegating colorization training to ``src.training.train_colorization``."""
+    from src.training.train_colorization import train_colorization
+
+    return train_colorization(config, resume=resume)
+
+
+def run_caption_training(config: dict, resume: bool = False):
+    """Thin hook delegating caption training to ``src.training.train_caption``."""
+    try:
+        module = importlib.import_module("src.training.train_caption")
+    except ModuleNotFoundError as exc:
+        if exc.name == "src.training.train_caption":
+            raise NotImplementedError(
+                "Caption training requires src/training/train_caption.py exporting "
+                "train_caption(config, resume=False)."
+            ) from exc
+        raise
+    fn = getattr(module, "train_caption", None)
+    if not callable(fn):
+        raise NotImplementedError(
+            "src/training/train_caption.py must expose a callable train_caption(config, resume=False)."
+        )
+    params = inspect.signature(fn).parameters
+    if "resume" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return fn(config, resume=resume)
+    return fn(config)
+
+
+def _run_m2_evaluation(task: str, args: argparse.Namespace):
+    """Thin hook delegating Milestone 2 evaluation to ``src.evaluate_<task>``."""
+    module_name = f"src.evaluate_{task}"
+    try:
+        module = importlib.import_module(module_name)
+    except ModuleNotFoundError as exc:
+        if exc.name == module_name:
+            raise NotImplementedError(
+                f"{task.capitalize()} evaluation requires src/evaluate_{task}.py exporting "
+                f"evaluate_{task}(...)."
+            ) from exc
+        raise
+    fn = getattr(module, f"evaluate_{task}", None)
+    if not callable(fn):
+        raise NotImplementedError(
+            f"src/evaluate_{task}.py must expose a callable evaluate_{task}(...)."
+        )
+    config_path = args.config or DEFAULT_CONFIGS[task]
+    config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8")) or {}
+    kwargs = {
+        "config": config,
+        "checkpoint": args.checkpoint,
+        "checkpoint_path": args.checkpoint,
+        "output_dir": args.output_dir,
+        "vocab_path": args.vocab_override or Path("outputs/captions/vocab.json"),
+        "device": args.device or "auto",
+    }
+    params = inspect.signature(fn).parameters
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return fn(**kwargs)
+    return fn(**{k: v for k, v in kwargs.items() if k in params and v is not None})
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Deep Learning Final Project CLI")
     parser.add_argument("command", choices=["train", "search", "predict", "evaluate"])
-    parser.add_argument("--task", choices=["classification", "colorization", "caption"], default="classification")
-    parser.add_argument("--part", choices=["p4", "p5", "both"], default=None,
-                        help="Experiment selection. Defaults to 'both' for train/search "
-                             "so the documented 'train --task classification' command runs as written.")
-    parser.add_argument("--config", type=Path, default=Path("configs/experiment.yaml"), help="YAML experiment configuration.")
+    parser.add_argument(
+        "--task",
+        choices=["classification", "colorization", "caption"],
+        default="classification",
+    )
+    parser.add_argument(
+        "--part",
+        choices=["p4", "p5", "both"],
+        default=None,
+        help="Classification experiment selection. Defaults to 'both' for train/search "
+        "so 'train --task classification' runs as written.",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="YAML configuration file (defaults to configs/experiment.yaml, "
+        "configs/colorization.yaml, or configs/caption.yaml based on --task).",
+    )
     parser.add_argument("--image", type=str, help="Input image for prediction.")
-    parser.add_argument("--checkpoint", type=Path, help="Selected metadata-bearing checkpoint for prediction.")
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="Trained checkpoint (best_model.pth) for predict or Milestone 2 evaluate.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("outputs/colorization/colorized.png"),
+        help="Output image path for 'predict --task colorization'.",
+    )
+    parser.add_argument(
+        "--vocab",
+        dest="vocab_override",
+        type=Path,
+        default=None,
+        help="Vocabulary JSON for captioning (defaults to outputs/captions/vocab.json).",
+    )
+    parser.add_argument(
+        "--beam-size",
+        dest="beam_size_override",
+        type=int,
+        default=None,
+        help="Beam width for caption decoding (1 = greedy; default 3 for predict).",
+    )
+    parser.add_argument(
+        "--max-length",
+        type=int,
+        default=None,
+        help="Maximum caption token length (including <start> and <end>).",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume Milestone 2 training from last.pth in the run directory.",
+    )
+    parser.add_argument(
+        "--encoder-checkpoint",
+        type=str,
+        default=None,
+        help="Override encoder.checkpoint (Milestone 1 best_model.pth).",
+    )
+    parser.add_argument(
+        "--checkpoint-dir",
+        type=str,
+        default=None,
+        help="Override checkpoint.dir (e.g. a Google Drive folder).",
+    )
+    parser.add_argument("--run-name", type=str, default=None, help="Override checkpoint.run_name.")
+    parser.add_argument(
+        "--tracking-uri",
+        type=str,
+        default=None,
+        help="Override mlflow.tracking_uri (e.g. a sqlite database on Drive).",
+    )
+    parser.add_argument(
+        "--unfreeze-epoch",
+        type=int,
+        default=None,
+        help="Override training.unfreeze_epoch for colorization fine-tuning.",
+    )
+    parser.add_argument(
+        "--features-dir",
+        type=str,
+        default=None,
+        help="Override data.features_dir for cached captioning encoder features.",
+    )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Compute device override ('auto', 'cpu', or 'cuda').",
+    )
     parser.add_argument("--checkpoint-p4", type=Path, help="Best P4 checkpoint for final evaluation.")
     parser.add_argument("--checkpoint-p5", type=Path, help="Best P5 checkpoint for final evaluation.")
-    parser.add_argument("--output-dir", type=Path, default=Path("outputs/evaluation"), help="Final evaluation output directory.")
-    parser.add_argument("--gradcam-dir", type=Path, default=Path("outputs/gradcam"), help="Grad-CAM output directory for P5 evaluation.")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("outputs/evaluation"),
+        help="Final evaluation output directory.",
+    )
+    parser.add_argument(
+        "--gradcam-dir",
+        type=Path,
+        default=Path("outputs/gradcam"),
+        help="Grad-CAM output directory for P5 evaluation.",
+    )
     parser.add_argument("--epochs", type=int, help="Override epochs for a direct smoke/train run.")
-    parser.add_argument("--max-train-samples", type=int, help="Limit train samples for a direct smoke/train run.")
-    parser.add_argument("--max-val-samples", type=int, help="Limit validation samples for a direct smoke/train run.")
-    parser.add_argument("--split-strategy", choices=["legacy_random", "stratified_group"], help="Explicit train/validation split strategy for training.")
+    parser.add_argument("--max-train-samples", type=int, help="Limit train samples for a smoke run.")
+    parser.add_argument("--max-val-samples", type=int, help="Limit validation samples for a smoke run.")
+    parser.add_argument(
+        "--split-strategy",
+        choices=["legacy_random", "stratified_group"],
+        help="Explicit train/validation split strategy for classification training.",
+    )
     parser.add_argument("--split-version", help="Version label for an explicit split manifest.")
     parser.add_argument("--split-manifest", type=Path, help="Validated train/validation split manifest.")
     parser.add_argument("--checkpoint-namespace", help="Separate checkpoint namespace for a training run.")
-    parser.add_argument("--eval-resize", choices=["squash", "center_crop"],
-                        help="Validation/test geometry. 'squash' reproduces the committed metrics; "
-                             "'center_crop' preserves aspect ratio and matches the training crop.")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--eval-resize",
+        choices=["squash", "center_crop"],
+        help="Validation/test geometry. 'squash' reproduces the committed metrics; "
+        "'center_crop' preserves aspect ratio and matches the training crop.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    config_path = args.config if args.config is not None else DEFAULT_CONFIGS[args.task]
+
+    # ------------------------------------------------------------------
+    # PREDICT (classification, colorization, caption)
+    # ------------------------------------------------------------------
     if args.command == "predict":
         if not args.image:
             parser.error("Prediction requires --image")
@@ -47,20 +304,66 @@ def main() -> None:
             parser.error(f"Image not found: {args.image}")
         if args.checkpoint is None:
             parser.error("Prediction requires --checkpoint")
-        result = predict_image(image_path=args.image, task=args.task, checkpoint_path=args.checkpoint)
-        print(f"Predicted class: {result['class_id']} ({result['confidence'] * 100:.2f}%)")
+        if not Path(args.checkpoint).is_file():
+            parser.error(f"Checkpoint not found: {args.checkpoint}")
+        try:
+            if args.task == "classification":
+                result = predict_image(
+                    image_path=args.image,
+                    task="classification",
+                    checkpoint_path=args.checkpoint,
+                    device=args.device or "auto",
+                )
+                print(f"Predicted class: {result['class_id']} ({result['confidence'] * 100:.2f}%)")
+            elif args.task == "colorization":
+                result = predict_image(
+                    image_path=args.image,
+                    task="colorization",
+                    checkpoint_path=args.checkpoint,
+                    output_path=args.output,
+                    device=args.device or "auto",
+                )
+                print(f"Saved colorized image to: {result['output_path']}")
+            elif args.task == "caption":
+                result = predict_image(
+                    image_path=args.image,
+                    task="caption",
+                    checkpoint_path=args.checkpoint,
+                    vocab_path=args.vocab_override,
+                    encoder_checkpoint=args.encoder_checkpoint,
+                    beam_size=args.beam_size_override if args.beam_size_override is not None else 3,
+                    max_length=args.max_length,
+                    device=args.device or "auto",
+                )
+                print(result["caption"])
+        except (OSError, ValueError, RuntimeError, NotImplementedError) as error:
+            parser.error(str(error))
         return
+
+    # ------------------------------------------------------------------
+    # EVALUATE (classification + hooks for Milestone 2 tasks)
+    # ------------------------------------------------------------------
     if args.command == "evaluate":
+        if args.task != "classification":
+            if args.checkpoint is None:
+                parser.error(f"Evaluation for --task {args.task} requires --checkpoint")
+            try:
+                print(_run_m2_evaluation(args.task, args))
+            except (OSError, ValueError, RuntimeError, NotImplementedError) as error:
+                parser.error(str(error))
+            return
         if args.part not in {"p4", "p5", "both"}:
             parser.error("Evaluation requires --part p4, p5, or both")
         try:
-            document_configs = load_part_configs(args.config, args.part)
+            document_configs = load_part_configs(config_path, args.part)
             checkpoints = {}
             if args.part in {"p4", "both"}:
-                if args.checkpoint_p4 is None: parser.error("--checkpoint-p4 is required for p4 evaluation")
+                if args.checkpoint_p4 is None:
+                    parser.error("--checkpoint-p4 is required for p4 evaluation")
                 checkpoints["p4"] = str(args.checkpoint_p4)
             if args.part in {"p5", "both"}:
-                if args.checkpoint_p5 is None: parser.error("--checkpoint-p5 is required for p5 evaluation")
+                if args.checkpoint_p5 is None:
+                    parser.error("--checkpoint-p5 is required for p5 evaluation")
                 checkpoints["p5"] = str(args.checkpoint_p5)
             # Common settings are identical by construction; evaluate uses the
             # selected part's shared sections and does not tune on test data.
@@ -72,8 +375,46 @@ def main() -> None:
         except (OSError, ValueError, RuntimeError) as error:
             parser.error(str(error))
         return
-    if args.task != "classification":
-        parser.error(f"{args.task} training is a Milestone 2 task and is not implemented yet.")
+
+    # ------------------------------------------------------------------
+    # TRAIN (colorization and caption — Milestone 2)
+    # ------------------------------------------------------------------
+    if args.task == "colorization":
+        if args.command != "train":
+            parser.error("Hyperparameter search is only configured for --task classification.")
+        if args.epochs is not None and args.epochs < 1:
+            parser.error("--epochs must be positive")
+        try:
+            from src.training.train_colorization import load_config as load_colorization_config
+
+            config = load_colorization_config(config_path, _build_m2_overrides(args))
+            if not config["encoder"].get("checkpoint") and not config["encoder"].get("imagenet"):
+                parser.error(
+                    "Set encoder.checkpoint (or --encoder-checkpoint) to the P5 best_model.pth; "
+                    "training on a random encoder is not what Milestone 2 asks for."
+                )
+            summary = run_colorization_training(config, resume=args.resume)
+            print(json.dumps(summary, indent=2))
+        except (OSError, ValueError, RuntimeError, NotImplementedError) as error:
+            parser.error(str(error))
+        return
+
+    if args.task == "caption":
+        if args.command != "train":
+            parser.error("Hyperparameter search is only configured for --task classification.")
+        if args.epochs is not None and args.epochs < 1:
+            parser.error("--epochs must be positive")
+        try:
+            config = load_caption_config(config_path, _build_m2_overrides(args))
+            summary = run_caption_training(config, resume=args.resume)
+            print(json.dumps(summary, indent=2) if isinstance(summary, dict) else summary)
+        except (OSError, ValueError, RuntimeError, NotImplementedError) as error:
+            parser.error(str(error))
+        return
+
+    # ------------------------------------------------------------------
+    # TRAIN / SEARCH (classification — Milestone 1)
+    # ------------------------------------------------------------------
     if args.part is None:
         # Both experiments share one YAML, so running every classification
         # experiment is the sensible default and keeps the command documented
@@ -81,11 +422,13 @@ def main() -> None:
         args.part = "both"
         print("No --part given; running both classification experiments (p4 and p5).")
     try:
-        part_configs = load_part_configs(args.config, args.part)
+        part_configs = load_part_configs(config_path, args.part)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     for part, config in part_configs:
-        if args.command == "search" and any(value is not None for value in (args.epochs, args.max_train_samples, args.max_val_samples)):
+        if args.command == "search" and any(
+            value is not None for value in (args.epochs, args.max_train_samples, args.max_val_samples)
+        ):
             parser.error("--epochs and sample limits apply only to direct train smoke runs, not searches")
         if args.command == "train":
             if args.epochs is not None:
