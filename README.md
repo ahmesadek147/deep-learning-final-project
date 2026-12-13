@@ -1,53 +1,43 @@
-
 # Deep Learning Final Project
 
-## From Pixels to Language
+## From Pixels to Language (CUB-200-2011)
 
-This project is developed using Python and PyTorch.
+This project is developed using Python and PyTorch on the CUB-200-2011 bird dataset
+(`Multimodal-Fatima/CUB_train` and `Multimodal-Fatima/CUB_test`).
 
-The system is designed to support:
-- Image Classification
-- Image Colorization
-- Image Captioning
+The system supports all three project tasks through one unified CLI (`python -m src.cli`):
+- **Milestone 1:** Image Classification (`--task classification`)
+- **Milestone 2 (Task 2.1):** Image Colorization (`--task colorization`)
+- **Milestone 2 (Task 2.2):** Image Captioning (`--task caption`)
 
-## P1 - Project Setup and Training Pipeline
-
-P1 provides the shared infrastructure for the project:
-
-- Modular project structure
-- Training and validation loops
-- Early stopping
-- Model checkpoints
-- MLflow experiment tracking
-- YAML configuration files
-- Command Line Interface (CLI)
+---
 
 ## Requirements
 
-- Python 3.12
+- Python 3.12+ (verified on Python 3.14, PyTorch 2.9.1+cu128, torchvision 0.24.1+cu128)
 - Git
-- PyTorch
-- MLflow
+- PyTorch, torchvision, MLflow, Hugging Face `datasets`, `kornia`, `nltk`, `rouge-score`, `PyYAML`
 
-## Installation
+## Setup
 
-Clone the repository:
+### Local Machine
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/ahmesadek147/deep-learning-final-project.git
 cd deep-learning-final-project
-```
-
-Create a virtual environment:
-
-```bash
 python -m venv .venv
 ```
 
-Activate it on Windows PowerShell:
+Activate the virtual environment:
 
 ```powershell
+# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
+```
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
 ```
 
 Install dependencies:
@@ -56,75 +46,177 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Start MLflow
+### Fresh Google Colab + Shared Google Drive
 
-Run:
+1. In Google Drive (**Shared with me**), right-click `CUB_Team_Models` -> **Organize -> Add shortcut -> My Drive**.
+2. In a fresh Colab notebook (GPU runtime), run:
+
+```python
+from google.colab import drive
+drive.mount("/content/drive")
+!ls /content/drive/MyDrive/CUB_Team_Models
+# expected: M2_captioning  M2_colorization  P4_scratch_cnn  P5_efficientnet_b0
+
+!git clone https://github.com/ahmesadek147/deep-learning-final-project.git
+%cd deep-learning-final-project
+!pip install -q -r requirements.txt
+```
+
+---
+
+## Milestone 2 — Image Colorization and Image Captioning
+
+Both Milestone 2 tasks reuse the Milestone 1 fine-tuned **P5 EfficientNet-B0** encoder
+(`/content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth`) and the exact
+duplicate-safe v2 split manifest (`outputs/splits/cub_train_val_v2_seed42.json`: 4,794 train /
+1,200 validation from `CUB_train`, and official `CUB_test` with 5,794 images reserved strictly for
+final test evaluation).
+
+### 1. Prepare / Verify Milestone 2 Data Artifacts
+
+The shared clean caption table and training-only vocabulary are committed in `outputs/captions/`
+(`clean_captions.json`, `vocab.json`, `caption_stats.json`, `typo_corrections.json`). To rebuild
+them from scratch or regenerate the colorization pair figure:
 
 ```bash
+# Rebuild clean caption tables (train/val/test), training-only vocab (1,143 tokens, min_freq=5),
+# length statistics (p95 = 25 words -> max_length = 27 tokens), and length plot:
+python -m src.data.caption_dataset
+
+# Verify colorization pairs and regenerate the 8-pair grayscale | colour grid:
+python -m src.data.colorization --figure outputs/colorization/example_pairs.png
+```
+
+### 2. Task 2.1 — Image Colorization (`--task colorization`)
+
+**Smoke test (local CPU/GPU, 64 train / 32 val images, 2 epochs):**
+
+```bash
+python -m src.cli train --task colorization --config configs/colorization.yaml \
+  --encoder-checkpoint path/to/P5_efficientnet_b0/best_model.pth \
+  --checkpoint-dir outputs/checkpoints/colorization \
+  --tracking-uri sqlite:///outputs/mlflow.db \
+  --run-name smoke --epochs 2 --max-train-samples 64 --max-val-samples 32
+```
+
+**Full training on Google Colab (paths in YAML point to `CUB_Team_Models` on Drive):**
+
+```bash
+# Experiment 1: frozen EfficientNet-B0 encoder (decoder only)
+python -m src.cli train --task colorization --config configs/colorization.yaml
+
+# Experiment 2: frozen for epochs 1-5, then fine-tune encoder at 0.1x lr from epoch 6
+python -m src.cli train --task colorization --config configs/colorization_finetune.yaml
+
+# Resume after a Colab disconnect (continues weights, optimizer, history, and MLflow run)
+python -m src.cli train --task colorization --config configs/colorization.yaml --resume
+```
+
+**Predict (colorize one photo at its original resolution and save an output image):**
+
+```bash
+python -m src.cli predict --task colorization \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_frozen/best_model.pth \
+  --output outputs/colorization/bird_colorized.png
+```
+
+### 3. Task 2.2 — Image Captioning (`--task caption`)
+
+The encoder stays **frozen** as required by the project brief. Settings live in
+`configs/caption.yaml` (using `outputs/captions/clean_captions.json`,
+`outputs/captions/vocab.json`, and cached encoder features in `data.features_dir`).
+
+**Train on Google Colab (with MLflow and checkpoints saved to Drive):**
+
+```bash
+# Full training run
+python -m src.cli train --task caption --config configs/caption.yaml
+
+# Resume after a Colab disconnect
+python -m src.cli train --task caption --config configs/caption.yaml --resume
+
+# Local smoke run (override epochs, sample counts, checkpoint dir, and local MLflow DB)
+python -m src.cli train --task caption --config configs/caption.yaml \
+  --checkpoint-dir outputs/checkpoints/caption \
+  --tracking-uri sqlite:///outputs/mlflow.db \
+  --run-name smoke --epochs 2 --max-train-samples 64 --max-val-samples 32
+```
+
+**Predict (generate and print a caption for one image):**
+
+```bash
+# Beam search (beam size 3, default)
+python -m src.cli predict --task caption \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth \
+  --vocab outputs/captions/vocab.json \
+  --beam-size 3
+
+# Greedy decoding (beam size 1)
+python -m src.cli predict --task caption \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth \
+  --vocab outputs/captions/vocab.json \
+  --beam-size 1
+```
+
+### 4. View MLflow Experiments
+
+```bash
+# Local tracking database
+mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db
+
+# Or start an MLflow tracking server
 mlflow server --host 127.0.0.1 --port 5000
 ```
 
-Open:
+Open `http://127.0.0.1:5000` in your browser.
 
-http://127.0.0.1:5000
+### 5. Run Unit Tests
 
-## Part 4 and Part 5 training
+All unit tests run offline on CPU with synthetic data (no GPU or dataset download required):
 
-Both experiment paths use the real Hugging Face `Multimodal-Fatima/CUB_train`
-training split (5,994 images), with a deterministic train/validation split.
-Validation metrics are accuracy, macro precision, macro recall, and macro F1.
-No test data is used in these commands.
+```bash
+python -m pytest -q
+```
 
-`configs/experiment.yaml` holds shared data, device/AMP, training, MLflow, and
-checkpoint settings under `common`; `p4` and `p5` contain only their model
-settings and search spaces. Both parts therefore use the same seeded validation
-split. It is the only classification experiment configuration file.
+---
 
-To start the configured searches explicitly (they are intentionally not
-automatic):
+## Milestone 1 — Image Classification (`--task classification`)
+
+Both classification experiment paths (`p4` scratch CNN and `p5` transfer learning) use
+`Multimodal-Fatima/CUB_train` (5,994 images), with `configs/experiment.yaml` holding shared
+settings under `common`. Validation metrics are accuracy, macro precision, macro recall, and
+macro F1.
 
 ```bash
 # Part 4: complete grid search (8 configurations)
 python -m src.cli search --part p4 --config configs/experiment.yaml
 
-# Part 5: reproducible random search (8 trials with the shipped config)
+# Part 5: reproducible random search (8 trials)
 python -m src.cli search --part p5 --config configs/experiment.yaml
 
 # Run P4 followed by P5 with the same common configuration
 python -m src.cli search --part both --config configs/experiment.yaml
 ```
 
-`p5` uses a pretrained ResNet18. When its backbone is
-frozen, its replacement classification head remains trainable. Edit `search`
-in either experiment section to change the search space or trial count. P4
-requires its trial count to equal its complete grid; P5 samples unique discrete
-configurations without replacement. The search result
-selects the highest final validation macro F1 and reports its validation
-accuracy, macro precision, macro recall, and macro F1. Each trial receives its
-own checkpoint directory under `outputs/checkpoints` and an MLflow run.
-The shipped P4/P5 configs log locally to `outputs/mlflow.db`; view them with:
+Direct smoke training runs:
 
 ```bash
-mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db
+python -m src.cli train --task classification --part p4 --epochs 1 --max-train-samples 16 --max-val-samples 8
+python -m src.cli train --task classification --part p5 --epochs 1 --max-train-samples 16 --max-val-samples 8
 ```
 
-For a small direct smoke run (not a search), the CLI supports explicit epoch
-and sample limits:
+Single-image classification prediction:
 
 ```bash
-python -m src.cli train --part p4 --epochs 1 --max-train-samples 16 --max-val-samples 8
-python -m src.cli train --part p5 --epochs 1 --max-train-samples 16 --max-val-samples 8
+python -m src.cli predict --task classification \
+  --image path/to/bird.jpg \
+  --checkpoint outputs/checkpoints/p5_random/<run-id>/best_model.pth
 ```
 
-Search trials are summarized under `outputs/search_summaries/`. Prediction uses
-a selected trial checkpoint, for example:
-
-```bash
-python -m src.cli predict --image path/to/bird.jpg --checkpoint outputs/checkpoints/p4_grid/<run-id>/best_model.pth
-```
-
-After model selection, evaluate the untouched CUB test split (this does not
-retrain or tune either model):
+Final test evaluation on the untouched `CUB_test` split:
 
 ```bash
 python -m src.cli evaluate --part both --config configs/experiment.yaml \
@@ -132,71 +224,39 @@ python -m src.cli evaluate --part both --config configs/experiment.yaml \
   --checkpoint-p5 outputs/checkpoints/p5_random/random-618382b5-trial-005/best_model.pth
 ```
 
-Metrics and reports are written to `outputs/evaluation/`; P5 Grad-CAM panels
-(original, heatmap, and overlay) are written to `outputs/gradcam/`.
+Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are written to
+`outputs/gradcam/`.
 
-## Training Features
-
-The Trainer supports:
-
-1. Training for multiple epochs
-2. Validation after each epoch
-3. Loss and accuracy tracking
-4. Saving the best model checkpoint
-5. Early stopping
-6. MLflow experiment logging
-
-## Configuration
-
-Training settings are stored in:
-
-`configs/experiment.yaml`.
-
-The configuration includes:
-
-- Epochs
-- Batch size
-- Learning rate
-- Optimizer
-- Early stopping
-- Checkpoint directory
-- MLflow settings and search space
+---
 
 ## Project Structure
 
-- configs/: Training configurations
-- notebooks/: Experiments
-- src/data/: Dataset handling
-- src/models/: Model architectures
-- src/training/: Training pipeline
-- src/evaluation/: Evaluation metrics
-- src/visualization/: Visualization tools
-- tests/: Testing code
-- outputs/: Generated results and checkpoints
+- `configs/`: YAML configurations (`experiment.yaml`, `colorization.yaml`, `colorization_finetune.yaml`, `caption.yaml`, P4/P5 study configs)
+- `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`)
+- `notebooks/`: Exploratory notebooks
+- `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
+- `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`)
+- `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
+- `src/training/`: Training pipelines (`train_colorization.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
+- `src/metrics_colorization.py`, `src/metrics_caption.py`, `src/evaluation.py`: Evaluation and metric functions
+- `src/visualization/`: Grad-CAM and EDA plotting helpers
+- `tests/`: Offline CPU unit and regression tests
+- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive (`CUB_Team_Models`)
 
-## Experiment Tracking
-
-MLflow records:
-
-- Training loss
-- Validation loss
-- Training accuracy
-- Validation accuracy
-- Training hyperparameters
-
-## Current Status
-
-P4/P5 use the real CUB dataset and must be run explicitly; no completed
-training metric is committed to the repository.
+---
 
 ## Team Contributions
 
-P1: Project setup, training loop, MLflow, CLI
+### Milestone 1
+- **P1:** Project setup, training loop, MLflow, CLI
+- **P2:** Dataset, metrics, benchmarking
+- **P3:** Captions, augmentation, Grad-CAM
+- **P4:** CNN from scratch and Grid Search
+- **P5:** Transfer learning and Random Search
 
-P2: Dataset, metrics, benchmarking
-
-P3: Captions, augmentation, Grad-CAM
-
-P4: CNN from scratch and Grid Search
-
-P5: Transfer learning and Random Search
+### Milestone 2
+- **Abdulrahman Mostafa:** Shared encoder adapter (`src/models/encoder_adapter.py`) + colorization U-Net model and training (`src/models/colorization.py`, `src/training/train_colorization.py`)
+- **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks
+- **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
+- **Ahmed Sadek:** Captioning model (feature caching, LSTM + attention decoder, training, greedy/beam search inference)
+- **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests
