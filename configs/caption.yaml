@@ -13,7 +13,8 @@ data:
   captions_table: outputs/captions/clean_captions.json
   vocab_path: outputs/captions/vocab.json
   # Pre-extracted frozen encoder features (7x7x1280 for EfficientNet-B0).
-  # Set to null (or override with --features-dir) to load images directly.
+  # Missing train.pt / val.pt are created automatically at the start of training
+  # (train + val about 0.75 GB in float16; test.pt only via --cache-only). Set to null to encode images on the fly.
   features_dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning/features
   max_length: 27             # 95th percentile of train caption words (25) + <start> and <end>
   min_word_freq: 5           # yields 1,143 tokens (<0.6% <unk> on val/test)
@@ -41,7 +42,10 @@ training:
   weight_decay: 0.0001
   grad_clip: 5.0
   patience: 6                # early stop after 6 epochs without a better val BLEU-4 / loss
-  beam_size: 3
+  beam_size: 3               # final greedy vs beam comparison on validation
+  alpha_c: 1.0               # doubly stochastic attention penalty (Xu et al., 2015)
+  lr_patience: 2             # halve the lr after 2 epochs without a better val BLEU-4
+  lr_factor: 0.5
 
 checkpoint:
   dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning
