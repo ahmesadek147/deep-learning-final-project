@@ -1,0 +1,12 @@
+{
+  "run_dir": "/content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_frozen",
+  "best": {
+    "val_psnr": 24.45825958251953,
+    "val_mae": 0.04530832916498184,
+    "val_l1": 0.0771379269988861,
+    "epoch": 17
+  },
+  "epochs_run": 23,
+  "best_checkpoint": "/content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_frozen/best_model.pth",
+  "mlflow_run_id": "fc1c556ff8a2433c92aeae7f1145eb0a"
+}

@@ -50,6 +50,7 @@ outputs/*
 !outputs/final_submission/
 !outputs/colorization/
 !outputs/captions/
+!outputs/m2_training/
 
 # Inside p4_scoped, keep the summaries and curves but not the resumable
 # per-epoch state files, which are large and machine-specific.
