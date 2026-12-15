@@ -131,11 +131,35 @@ validation CIDEr-D instead of BLEU-4, reduce the beam's preference for short gen
 (higher length penalty or diverse beam search), and add a penalty on repeated captions or
 scheduled sampling, then re-evaluate on validation before any new test run.
 
-### Open-source comparison
+### Open-source comparison (same test images, same metric code)
 
-The Zhang et al. and BLIP runs (`src/benchmarks/`) were not executed in this evaluation session;
-their rows will be added to the `results_table.md` files when `scripts/run_m2_final_evaluation.sh`
-step 4 is run.
+| Colorization method | PSNR (dB) ↑ | MAE ↓ | SSIM ↑ |
+|---|---:|---:|---:|
+| **Ours (U-Net, fine-tuned P5 encoder)** | **24.57** | **0.0447** | **0.9350** |
+| Zhang et al. ECCV16 (ImageNet-trained, zero-shot on CUB) | 22.07 | 0.0578 | 0.9204 |
+| Grayscale input | 22.71 | 0.0587 | 0.9264 |
+
+Zhang et al.'s classification-loss model predicts vivid, saturated colours by design (it was built
+to avoid the washed-out L1 average). On CUB that bold guess is often the wrong colour for the
+species, and PSNR punishes a confident wrong colour more than a grey one, so it lands 0.6 dB below
+the grayscale input and 2.5 dB below our CUB-trained model (paired: +2.50 dB for ours, 95% CI
++2.40 to +2.60, ours better on 74% of images). The comparison shows the value of
+training on the target domain, and also a known limit of PSNR: it prefers cautious colours over
+vivid ones, so the figures should be judged alongside the numbers.
+
+| Captioning method | BLEU-4 ↑ | ROUGE-L ↑ | CIDEr-D ↑ | Distinct captions |
+|---|---:|---:|---:|---:|
+| **Ours (LSTM + attention, beam 3)** | **0.668** | **0.745** | 0.712 | 1.9% |
+| Nearest neighbour (k = 10) | 0.665 | 0.741 | **0.777** | 6.6% |
+| BLIP base, zero-shot | 0.075 | 0.330 | 0.034 | 25.0% |
+
+BLIP writes short, fluent web-style captions ("a small bird perched on a branch of a tree",
+"a bird flying over the ocean"), describing the scene rather than the plumage. CUB references
+describe parts and colours, so BLIP shares almost no n-grams with them and scores near zero, even
+though many of its captions are correct. This is the clearest evidence in the project that n-gram
+metrics measure agreement with the annotation style: a small model trained on CUB captions wins by
+an order of magnitude, while BLIP's captions are four times more varied than ours (25% vs 1.9%
+distinct).
 
 ## Fair comparison with open-source models
 

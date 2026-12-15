@@ -1,0 +1,130 @@
+{
+  "task": "caption",
+  "evaluated_at": "2026-12-15T17:23:38+00:00",
+  "split": "Multimodal-Fatima/CUB_test (official test split)",
+  "n_images": 5794,
+  "model": "Salesforce/blip-image-captioning-base",
+  "methods": {
+    "blip_zero_shot": {
+      "kind": "open source: BLIP base, zero-shot (no CUB training)",
+      "bleu1": 0.4322164966406865,
+      "bleu2": 0.2546074895081082,
+      "bleu3": 0.1488866951505264,
+      "bleu4": 0.07466849720145381,
+      "rouge_l": 0.32975084912608327,
+      "cider": 0.03375591961298369
+    }
+  },
+  "diversity": {
+    "blip_zero_shot": {
+      "distinct_caption_fraction": 0.25008629616845013,
+      "most_common_caption": "a small bird perched on a branch of a tree",
+      "most_common_caption_fraction": 0.09302726958923024,
+      "distinct_words": 321,
+      "mean_length_words": 8.110286503279255,
+      "copied_from_training_fraction": 0.0
+    }
+  },
+  "examples": [
+    {
+      "image_index": 0,
+      "blip": "a bird is flying over the ocean",
+      "reference_1": "the medium sized bird has a dark grey color a black downward curved beak and long wings"
+    },
+    {
+      "image_index": 1,
+      "blip": "a bird swimming in the water",
+      "reference_1": "the bird has head and beak proportional to its body and the bird is brown in color"
+    },
+    {
+      "image_index": 2,
+      "blip": "a bird flying over the ocean",
+      "reference_1": "the large brown bird has a big bill and white throat"
+    },
+    {
+      "image_index": 3,
+      "blip": "a bird flying over the ocean",
+      "reference_1": "the gray bird has a light grey head and grey webbed feet"
+    },
+    {
+      "image_index": 4,
+      "blip": "a bird flying over the ocean",
+      "reference_1": "this large bird has a buff colored belly a long heavy beak on a white fronted face and long dark brown wings"
+    },
+    {
+      "image_index": 5,
+      "blip": "a bird flying over the ocean on a cloudy day",
+      "reference_1": "the bird has a long black bill that is somewhat curved"
+    },
+    {
+      "image_index": 6,
+      "blip": "a bird flying over the water",
+      "reference_1": "this brown bird has a wide wingspan and a beak made for catching fish"
+    },
+    {
+      "image_index": 7,
+      "blip": "a bird flying in the sky",
+      "reference_1": "the bird is brown with a crooked black beak and a large wingspan"
+    },
+    {
+      "image_index": 8,
+      "blip": "a bird standing in a field of tall grass",
+      "reference_1": "black medium sized bird with a white malar stripe and medium sized flat bill"
+    },
+    {
+      "image_index": 9,
+      "blip": "a bird is flying over the ocean",
+      "reference_1": "this bird is nearly all gray with a blunt beak"
+    },
+    {
+      "image_index": 10,
+      "blip": "a bird in the water",
+      "reference_1": "this bird is nearly all gray with a white strip on its crown"
+    },
+    {
+      "image_index": 11,
+      "blip": "a bird flying over the ocean with its wings spread",
+      "reference_1": "this bird has a grey body with black wings and a large beak"
+    },
+    {
+      "image_index": 12,
+      "blip": "a bird flying over a body of water",
+      "reference_1": "a large brown bird with almost no tail with a long sharply rounded bill"
+    },
+    {
+      "image_index": 13,
+      "blip": "a bird swimming in the ocean",
+      "reference_1": "this grey and black bird has a long bill with a grey head"
+    },
+    {
+      "image_index": 14,
+      "blip": "a bird flying over a beach with the ocean in the background",
+      "reference_1": "a small bird with very long wings and a large bill"
+    },
+    {
+      "image_index": 15,
+      "blip": "the head of a bird",
+      "reference_1": "light tan colored bird with a white head and an orange beak"
+    },
+    {
+      "image_index": 16,
+      "blip": "a bird standing in the snow next to leaves",
+      "reference_1": "a greyish blue colored bird with a white grey face and big blue feet"
+    },
+    {
+      "image_index": 17,
+      "blip": "two birds in the water",
+      "reference_1": "this is a grey bird with dark colored wings and a white face"
+    },
+    {
+      "image_index": 18,
+      "blip": "a bird is swimming in the water",
+      "reference_1": "a large bird has a large white hooked bill a large neck and brown tail feathers"
+    },
+    {
+      "image_index": 19,
+      "blip": "a bird flying over a body of water",
+      "reference_1": "this is a brownish gray bird with large wings and a long hooked bill"
+    }
+  ]
+}
