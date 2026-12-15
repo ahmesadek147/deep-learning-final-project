@@ -1,0 +1,12 @@
+{
+  "run_dir": "/content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune",
+  "best": {
+    "val_psnr": 24.74592399597168,
+    "val_mae": 0.0441877655684948,
+    "val_l1": 0.07544912945935883,
+    "epoch": 20
+  },
+  "epochs_run": 26,
+  "best_checkpoint": "/content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth",
+  "mlflow_run_id": "a463c119e3b64df9b781df28da21aab0"
+}

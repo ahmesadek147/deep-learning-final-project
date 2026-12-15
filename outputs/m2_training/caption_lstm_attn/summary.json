@@ -1,0 +1,28 @@
+{
+  "run_dir": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0",
+  "best": {
+    "val_bleu4": 0.5747719062998167,
+    "val_rouge_l": 0.6672926106181609,
+    "val_loss": 2.884028402964274,
+    "epoch": 9
+  },
+  "epochs_run": 15,
+  "best_checkpoint": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth",
+  "decoding_comparison": {
+    "greedy": {
+      "bleu1": 0.9077271924723386,
+      "bleu2": 0.7993211898637019,
+      "bleu3": 0.6846093120435477,
+      "bleu4": 0.5747719062998167,
+      "rouge_l": 0.6672926106181609
+    },
+    "beam3": {
+      "bleu1": 0.9207194742303701,
+      "bleu2": 0.842062116200503,
+      "bleu3": 0.7606746259813283,
+      "bleu4": 0.6809608547114381,
+      "rouge_l": 0.7544477504310764
+    }
+  },
+  "mlflow_run_id": "76f95a7aa50c47849478b47d2f82686a"
+}

@@ -1,0 +1,124 @@
+{
+  "task": "colorization",
+  "evaluated_at": "2026-12-15T05:00:04+00:00",
+  "split": "Multimodal-Fatima/CUB_test (official test split, used once)",
+  "n_images": 5790,
+  "skipped_grayscale_images": [
+    193,
+    1764,
+    2472,
+    3082
+  ],
+  "image_size": 224,
+  "eval_resize": "squash",
+  "checkpoint": {
+    "path": "/content/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth",
+    "sha256": "dcc8b062e81126d72e0cee0f08f38bcb3da07780278a6fea0902ea09d2ba1eef",
+    "epoch": 20,
+    "validation_scores_at_selection": {
+      "val_l1": 0.07544912945935883,
+      "val_psnr": 24.74592399597168,
+      "val_mae": 0.0441877655684948
+    }
+  },
+  "average_colour_ab_from_train": [
+    -0.028154300525784492,
+    0.08210771530866623
+  ],
+  "methods": {
+    "model": {
+      "kind": "ours (U-Net on the p5_efficientnet_b0 encoder)",
+      "psnr": 24.57421112060547,
+      "psnr_std": 4.475250244140625,
+      "mae": 0.044695813208818436,
+      "mae_std": 0.023818574845790863,
+      "ssim": 0.9350005984306335,
+      "ssim_std": 0.04958593100309372
+    },
+    "grayscale": {
+      "kind": "baseline: a=b=0",
+      "psnr": 22.71204376220703,
+      "psnr_std": 5.503179550170898,
+      "mae": 0.05871814861893654,
+      "mae_std": 0.035119395703077316,
+      "ssim": 0.9264147281646729,
+      "ssim_std": 0.05760443955659866
+    },
+    "average_colour": {
+      "kind": "baseline: train mean a,b",
+      "psnr": 22.837678909301758,
+      "psnr_std": 4.437862396240234,
+      "mae": 0.056416913866996765,
+      "mae_std": 0.03208445757627487,
+      "ssim": 0.9258853197097778,
+      "ssim_std": 0.054727740585803986
+    }
+  },
+  "paired_comparisons": {
+    "model_minus_grayscale": {
+      "psnr": {
+        "mean_difference": 1.862167898649173,
+        "ci95": [
+          1.770628368570397,
+          1.9635935812663536
+        ],
+        "a_better_fraction": 0.7531951640759931,
+        "n_images": 5790
+      },
+      "mae": {
+        "mean_difference": -0.014022340049379262,
+        "ci95": [
+          -0.01467182259950821,
+          -0.01339287005110651
+        ],
+        "a_better_fraction": 0.7316062176165803,
+        "n_images": 5790
+      },
+      "ssim": {
+        "mean_difference": 0.008585870255666282,
+        "ci95": [
+          0.008095984927061721,
+          0.009087262473266978
+        ],
+        "a_better_fraction": 0.6879101899827288,
+        "n_images": 5790
+      }
+    },
+    "model_minus_average_colour": {
+      "psnr": {
+        "mean_difference": 1.736536061578464,
+        "ci95": [
+          1.64029138503297,
+          1.829811820732703
+        ],
+        "a_better_fraction": 0.698272884283247,
+        "n_images": 5790
+      },
+      "mae": {
+        "mean_difference": -0.011721102506708875,
+        "ci95": [
+          -0.012343669708739582,
+          -0.011091191636448498
+        ],
+        "a_better_fraction": 0.7096718480138169,
+        "n_images": 5790
+      },
+      "ssim": {
+        "mean_difference": 0.009115261590954347,
+        "ci95": [
+          0.00856937356640638,
+          0.009675510732363748
+        ],
+        "a_better_fraction": 0.7132987910189983,
+        "n_images": 5790
+      }
+    }
+  },
+  "output_dir": "outputs/evaluation/colorization",
+  "files": {
+    "per_image": "outputs/evaluation/colorization/per_image.csv",
+    "best_psnr": "outputs/evaluation/colorization/best_psnr.png",
+    "worst_psnr": "outputs/evaluation/colorization/worst_psnr.png",
+    "psnr_gain": "outputs/evaluation/colorization/psnr_gain_over_grayscale.png"
+  }
+}

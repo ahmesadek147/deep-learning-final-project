@@ -1,0 +1,50 @@
+{
+  "task": "colorization",
+  "evaluated_at": "2026-12-15T17:11:49+00:00",
+  "split": "Multimodal-Fatima/CUB_test (official test split)",
+  "n_images": 5790,
+  "protocol": "our 224x224 eval images and true L; L resized to 256 for the network, a/b resized back",
+  "methods": {
+    "zhang_eccv16": {
+      "kind": "open source: Zhang et al. ECCV16 (ImageNet-trained, zero-shot on CUB)",
+      "psnr": 22.0719051361084,
+      "psnr_std": 3.125232219696045,
+      "mae": 0.05783189460635185,
+      "mae_std": 0.021542571485042572,
+      "ssim": 0.9203599095344543,
+      "ssim_std": 0.04771380499005318
+    }
+  },
+  "paired_comparisons": {
+    "model_minus_zhang_eccv16": {
+      "psnr": {
+        "mean_difference": 2.5023073418141633,
+        "ci95": [
+          2.4015201296950237,
+          2.6019416802729354
+        ],
+        "a_better_fraction": 0.7417962003454232,
+        "n_images": 5790
+      },
+      "mae": {
+        "mean_difference": -0.013136086913671798,
+        "ci95": [
+          -0.013707403413494123,
+          -0.01259715278896351
+        ],
+        "a_better_fraction": 0.7592400690846287,
+        "n_images": 5790
+      },
+      "ssim": {
+        "mean_difference": 0.014640786213506195,
+        "ci95": [
+          0.014171201436006895,
+          0.015109475865637446
+        ],
+        "a_better_fraction": 0.844041450777202,
+        "n_images": 5790
+      },
+      "note": "positive psnr/ssim (negative mae) = our model better than zhang_eccv16"
+    }
+  }
+}

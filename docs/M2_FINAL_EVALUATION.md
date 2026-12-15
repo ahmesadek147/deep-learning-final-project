@@ -75,6 +75,92 @@ Outputs in `outputs/evaluation/caption/`: `metrics.json`, `captions.csv`, `resul
 `caption_examples_good.png`, `caption_examples_bad.png`, `attention_example.png`, and
 `open_source_blip.json`.
 
+## Results (official CUB test split, evaluated once on 2026-12-15)
+
+Evidence: `outputs/evaluation/colorization/`, `outputs/evaluation/caption/` (metrics, per-image
+scores, figures) and `outputs/m2_training/` (training histories, curves and summaries of every
+run). Each `metrics.json` holds the SHA-256 of the evaluated checkpoint.
+
+### Colorization (5,790 colour test images; 4 grayscale photos skipped)
+
+Model selection on validation: the fine-tuned encoder (`unet_effb0_finetune`, val PSNR 24.75 dB at
+epoch 20) beat the frozen encoder (`unet_effb0_frozen`, 24.46 dB at epoch 17), so only the
+fine-tuned model was evaluated on test.
+
+| Method | PSNR (dB) ↑ | MAE ↓ | SSIM ↑ |
+|---|---:|---:|---:|
+| **U-Net, fine-tuned P5 EfficientNet-B0 encoder** | **24.57** | **0.0447** | **0.9350** |
+| Grayscale input (a = b = 0) | 22.71 | 0.0587 | 0.9264 |
+| Average training colour | 22.84 | 0.0564 | 0.9259 |
+
+- Paired over the same images, the model beats grayscale by **+1.86 dB** (95% CI +1.77 to +1.96) and
+  is better on **75.3%** of test images; against the average colour, +1.74 dB (CI +1.64 to +1.83).
+  The model learned colour, not just a safe constant.
+- Test PSNR (24.57) is close to validation (24.75), so the selection did not overfit validation.
+- SSIM barely moves (0.926 → 0.935) because every method keeps the true L channel; it confirms the
+  structure is preserved and says little about colour quality, as expected.
+- `worst_psnr.png` shows the typical L1 failure: when a bird could plausibly be several colours, the
+  model predicts a desaturated average (brownish/greyish) instead of a confident wrong colour.
+
+### Captioning (5,794 test images, beam size 3, ~10 references each)
+
+| Method | BLEU-1 | BLEU-4 | ROUGE-L | CIDEr-D |
+|---|---:|---:|---:|---:|
+| **LSTM + attention, beam 3** | 0.915 | **0.668** | **0.745** | 0.712 |
+| Nearest neighbour (Devlin et al., k = 10 chosen on val) | 0.921 | 0.665 | 0.741 | **0.777** |
+| Prior caption (same caption for every image) | 0.899 | 0.606 | 0.713 | 0.329 |
+
+- **The model clearly uses the image**: against the image-blind prior caption it gains +0.38 CIDEr-D
+  per image (CI +0.37 to +0.40) and +0.06 BLEU-4.
+- **It does not beat retrieval.** BLEU-4 and ROUGE-L are a statistical tie with the nearest
+  neighbour (BLEU-4 difference +0.003, CI −0.003 to +0.009), and nearest neighbour is better on
+  CIDEr-D (−0.065, CI −0.076 to −0.053).
+- **Why: the decoder collapsed onto the caption template.** Only 1.9% of its test captions are
+  distinct, 23% of all images get "this bird has wings that are brown and has a white belly", and
+  97.7% of its captions are copied word for word from training (human captions: 99.2% distinct).
+  Beam search and BLEU-4-based checkpoint selection both reward the safest, most frequent sentence:
+  on validation, beam 3 raised BLEU-4 from 0.575 (greedy) to 0.681 while making captions even more
+  generic. CIDEr-D exposes this because it down-weights n-grams that every caption shares.
+- Scores against the raw, uncleaned CUB captions are almost identical (model BLEU-4 0.668,
+  CIDEr-D 0.755), so cleaning the references did not inflate the numbers.
+- `attention_example.png` shows attention following the bird for content words ("yellow", "belly")
+  and spreading to the background for function words ("a", "with"), as in Show, Attend and Tell.
+
+**What would fix the captioning model (future work, not tuned on test):** select checkpoints by
+validation CIDEr-D instead of BLEU-4, reduce the beam's preference for short generic sentences
+(higher length penalty or diverse beam search), and add a penalty on repeated captions or
+scheduled sampling, then re-evaluate on validation before any new test run.
+
+### Open-source comparison (same test images, same metric code)
+
+| Colorization method | PSNR (dB) ↑ | MAE ↓ | SSIM ↑ |
+|---|---:|---:|---:|
+| **Ours (U-Net, fine-tuned P5 encoder)** | **24.57** | **0.0447** | **0.9350** |
+| Zhang et al. ECCV16 (ImageNet-trained, zero-shot on CUB) | 22.07 | 0.0578 | 0.9204 |
+| Grayscale input | 22.71 | 0.0587 | 0.9264 |
+
+Zhang et al.'s classification-loss model predicts vivid, saturated colours by design (it was built
+to avoid the washed-out L1 average). On CUB that bold guess is often the wrong colour for the
+species, and PSNR punishes a confident wrong colour more than a grey one, so it lands 0.6 dB below
+the grayscale input and 2.5 dB below our CUB-trained model (paired: +2.50 dB for ours, 95% CI
++2.40 to +2.60, ours better on 74% of images). The comparison shows the value of
+training on the target domain, and also a known limit of PSNR: it prefers cautious colours over
+vivid ones, so the figures should be judged alongside the numbers.
+
+| Captioning method | BLEU-4 ↑ | ROUGE-L ↑ | CIDEr-D ↑ | Distinct captions |
+|---|---:|---:|---:|---:|
+| **Ours (LSTM + attention, beam 3)** | **0.668** | **0.745** | 0.712 | 1.9% |
+| Nearest neighbour (k = 10) | 0.665 | 0.741 | **0.777** | 6.6% |
+| BLIP base, zero-shot | 0.075 | 0.330 | 0.034 | 25.0% |
+
+BLIP writes short, fluent web-style captions ("a small bird perched on a branch of a tree",
+"a bird flying over the ocean"), describing the scene rather than the plumage. CUB references
+describe parts and colours, so BLIP shares almost no n-grams with them and scores near zero, even
+though many of its captions are correct. This is the clearest evidence in the project that n-gram
+metrics measure agreement with the annotation style: a small model trained on CUB captions wins by
+an order of magnitude, while BLIP's captions are four times more varied than ours (25% vs 1.9%
+distinct).
+
 ## Fair comparison with open-source models
 
 Published numbers use other splits, resolutions and metric code, so they are not comparable with
