@@ -34,6 +34,7 @@ import argparse
 import json
 import math
 import random
+import warnings
 from collections import Counter
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -661,6 +662,7 @@ class _FeatureStore:
         self._split_mmap: np.ndarray | None = None
         self._index_to_pos: dict[int, int] | None = None
         self._mapping: dict | None = None
+        self.metadata: dict = {}  # e.g. encoder name and weight fingerprint saved with the cache
         self._load_split_cache()
 
     def _split_candidates(self) -> list[str]:
@@ -678,6 +680,7 @@ class _FeatureStore:
                     return
                 if isinstance(payload, dict) and "features" in payload and torch.is_tensor(payload["features"]):
                     self._split_tensor = payload["features"]
+                    self.metadata = {k: v for k, v in payload.items() if k not in ("features", "indices")}
                     if "indices" in payload:
                         self._index_to_pos = {
                             int(idx): pos for pos, idx in enumerate(payload["indices"])
@@ -886,6 +889,11 @@ class CaptionDataset(Dataset):
         """Return all cleaned reference caption lists in dataset order."""
         return [list(row["captions"]) for row in self.rows]
 
+    @property
+    def feature_metadata(self) -> dict:
+        """What was saved with the feature cache (encoder name, fingerprint), or {} for raw images."""
+        return dict(self._feature_store.metadata) if self._feature_store is not None else {}
+
     def get_metadata(self, i: int) -> dict:
         """Return index, id, file_name, label, and split for image ``i``."""
         row = self.rows[i]
@@ -970,6 +978,8 @@ def caption_dataset_from_config(
     resolved_vocab = vocab if vocab is not None else Vocabulary.load(data.get("vocab_path", DEFAULT_VOCAB_PATH))
     resolved_features = data.get("features_dir") if features_dir is _AUTO else features_dir
     if resolved_features is not None and not Path(resolved_features).exists():
+        warnings.warn(f"features_dir {resolved_features} does not exist; reading raw images and "
+                      "encoding them on the fly instead of using cached features.", stacklevel=2)
         resolved_features = None
     if max_samples is _AUTO:
         canonical = _SPLIT_ALIASES.get(split, split)

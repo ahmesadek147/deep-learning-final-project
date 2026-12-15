@@ -1,3 +1,5 @@
+> **Superseded:** this audit describes the first P4 (SimpleCNN) and P5 (ResNet18) checkpoints. The final Milestone 1 models and test numbers are in `milestone_1_report.md` (P4 residual CNN 60.72%, P5 EfficientNet-B0 74.63% test accuracy).
+
 # Final Submission Audit
 
 Audit-only review of the CUB-200-2011 project on branch `ahmed-p4-p5`.

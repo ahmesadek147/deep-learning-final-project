@@ -32,6 +32,8 @@ tqdm>=4.66
 kornia>=0.7
 nltk>=3.8
 rouge-score>=0.1.2
+# CIDEr-D, the official MS-COCO caption metric (pure Python part; no Java needed for CIDEr).
+pycocoevalcap>=1.2
 
 # Markdown tables in the MLflow tracking export (pandas .to_markdown).
 tabulate>=0.9

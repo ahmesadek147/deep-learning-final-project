@@ -9,8 +9,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import mlflow
 from mlflow.tracking import MlflowClient
-import numpy as np
-import pandas as pd
 
 
 RUNS = {

@@ -161,7 +161,42 @@ python -m src.cli predict --task caption \
   --beam-size 1
 ```
 
-### 4. View MLflow Experiments
+### 4. Final Test Evaluation, Baselines and Open-Source Comparison
+
+The test set is opened once per model, after the checkpoint was chosen on validation. Each
+evaluator refuses to overwrite an existing `metrics.json` (`--force` is only for re-running a
+crashed evaluation). Check the pipeline on validation first; `--eval-split val` never reads test.
+The whole sequence for Colab is in `scripts/run_m2_final_evaluation.sh`; design notes in
+`docs/M2_FINAL_EVALUATION.md`.
+
+```bash
+# Pipeline check on 64 validation images (writes outputs/evaluation/<task>_val_smoke/)
+python -m src.cli evaluate --task colorization --config configs/colorization_finetune.yaml \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth \
+  --eval-split val --max-eval-samples 64
+
+# Cache the test features with the same frozen encoder (existing train/val caches are kept)
+python -m src.training.train_caption --config configs/caption.yaml --cache-only
+
+# Official test run, once: colorization vs grayscale and average-colour baselines
+python -m src.cli evaluate --task colorization --config configs/colorization_finetune.yaml \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth
+
+# Official test run, once: captioning (beam 3) vs nearest-neighbour and prior-caption baselines
+python -m src.cli evaluate --task caption --config configs/caption.yaml --beam-size 3 \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth
+
+# Open-source models on the same test split with the same metrics
+git clone https://github.com/richzhang/colorization /content/zhang_colorization
+python -m src.benchmarks.zhang_colorization --repo-dir /content/zhang_colorization
+pip install transformers && python -m src.benchmarks.blip_caption
+```
+
+Results land in `outputs/evaluation/colorization/` and `outputs/evaluation/caption/`:
+`metrics.json`, per-image scores, `results_table.md` (every method in one table) and the
+figures (best/worst PSNR grids, PSNR gain histogram, good/bad caption examples, attention map).
+
+### 5. View MLflow Experiments
 
 ```bash
 # Local tracking database
@@ -173,7 +208,7 @@ mlflow server --host 127.0.0.1 --port 5000
 
 Open `http://127.0.0.1:5000` in your browser.
 
-### 5. Run Unit Tests
+### 6. Run Unit Tests
 
 All unit tests run offline on CPU with synthetic data (no GPU or dataset download required):
 
@@ -216,7 +251,10 @@ python -m src.cli predict --task classification \
   --checkpoint outputs/checkpoints/p5_random/<run-id>/best_model.pth
 ```
 
-Final test evaluation on the untouched `CUB_test` split:
+Final test evaluation on the untouched `CUB_test` split (this command reproduces the first
+baseline checkpoints; the final P4 and P5 models reported in
+`outputs/final_submission/milestone_1_report.md` are in the Drive folders `P4_scratch_cnn` and
+`P5_efficientnet_b0`):
 
 ```bash
 python -m src.cli evaluate --part both --config configs/experiment.yaml \
@@ -232,13 +270,15 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 ## Project Structure
 
 - `configs/`: YAML configurations (`experiment.yaml`, `colorization.yaml`, `colorization_finetune.yaml`, `caption.yaml`, P4/P5 study configs)
-- `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`)
+- `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`, `M2_CAPTION_MODEL.md`, `M2_FINAL_EVALUATION.md`)
 - `notebooks/`: Exploratory notebooks
 - `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
 - `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`)
 - `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
 - `src/training/`: Training pipelines (`train_colorization.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
 - `src/metrics_colorization.py`, `src/metrics_caption.py`, `src/evaluation.py`: Evaluation and metric functions
+- `src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/final_evaluation_protocol.py`: Milestone 2 final test evaluation with baselines (test used once)
+- `src/benchmarks/`: Open-source comparisons on our split and metrics (Zhang et al. colorization, zero-shot BLIP)
 - `src/visualization/`: Grad-CAM and EDA plotting helpers
 - `tests/`: Offline CPU unit and regression tests
 - `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive (`CUB_Team_Models`)
@@ -256,7 +296,7 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 
 ### Milestone 2
 - **Abdulrahman Mostafa:** Shared encoder adapter (`src/models/encoder_adapter.py`) + colorization U-Net model and training (`src/models/colorization.py`, `src/training/train_colorization.py`)
-- **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks
+- **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
 - **Ahmed Sadek:** Captioning model (feature caching, LSTM + attention decoder, training, greedy/beam search inference)
 - **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests

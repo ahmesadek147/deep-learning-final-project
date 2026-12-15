@@ -71,7 +71,12 @@ captions are shorter than the references. It runs from 0 to 1 (papers print x100
 higher is better. BLEU-1 measures word choice ("brown", "wings"), and BLEU-4 measures
 fluent 4-word phrases ("has a white belly"). Counts are summed over the whole test set
 before dividing (corpus BLEU), which is the standard for captioning. BLEU-4 is the strict
-headline number. Values around 0.2-0.3 on CUB are reasonable for a small LSTM decoder.
+headline number. On CUB, absolute BLEU is much higher than on COCO because the annotators
+follow one template ("this bird has a ... crown and a ... belly") and every image has about
+10 references, so even a caption that ignores the image matches many 4-grams. Our validation
+BLEU-4 of 0.68 therefore only means something next to the baselines in
+`src/evaluate_caption.py`: the same metric for one typical training caption given to every
+image (`prior_caption`) and for the nearest-neighbour caption (`nearest_neighbour_k*`).
 
 **ROUGE-L (F1, rouge-score).** ROUGE-L is the longest common subsequence (words in the
 same order, gaps allowed) between the generated caption and a reference, as an F1 of
@@ -79,7 +84,16 @@ precision and recall. Each image takes its best-matching reference, and the scor
 averaged over images. It runs from 0 to 1, and higher is better. It rewards getting the
 sentence structure and order right, even when the exact phrases differ.
 
-**Limits.** Both metrics count matching words, not meaning. "a small red bird" and "a
+**CIDEr-D (official MS-COCO implementation, `pycocoevalcap`).** Every 1- to 4-gram is weighted by
+TF-IDF over the reference sets: an n-gram that almost every CUB caption contains ("this bird
+has") gets almost no weight, and one that describes this bird ("red crown") gets a lot. The
+generated caption and each reference become TF-IDF vectors; the score is their cosine
+similarity, averaged over references and n, with a penalty for length differences. It runs from
+0 to 10 (usually 0 to 3), and higher is better. On validation, one fixed training caption given to
+every image ("this bird has wings that are black and has a white belly") reaches BLEU-4 0.62 but
+CIDEr-D only 0.33, so CIDEr-D separates image-specific captions from the template much better.
+
+**Limits.** All three metrics count matching words, not meaning. "a small red bird" and "a
 little crimson bird" share few n-grams. Zero-shot captioners such as BLIP write generic
 captions ("a bird sitting on a branch") in a different style from the CUB annotators, so
 they score lower on these metrics without being wrong. When benchmarking, use the same
