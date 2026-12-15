@@ -1,4 +1,4 @@
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, precision_recall_fscore_support
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 import torch
 
 def calculate_metrics(y_true, y_pred):

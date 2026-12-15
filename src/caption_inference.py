@@ -127,22 +127,17 @@ def decode_batch(decoder: CaptionDecoder, features: torch.Tensor, vocab, beam_si
 _CACHE: dict = {}
 
 
-def load_caption_model(checkpoint_path: str | Path, vocab_path: str | Path | None = None,
-                       encoder_checkpoint: str | Path | None = None, device: str | torch.device = "cpu"):
-    """(encoder, decoder, vocab) from a caption ``best_model.pth``.
+def load_caption_decoder(checkpoint_path: str | Path, vocab_path: str | Path | None = None,
+                         device: str | torch.device = "cpu"):
+    """(decoder, vocab, metadata) from a caption ``best_model.pth``, without the encoder.
 
-    The checkpoint stores the decoder, its settings and the vocabulary. The
-    encoder weights come from ``encoder_checkpoint`` or the path saved at
-    training time (the P5 best_model.pth), because the frozen encoder is not
-    duplicated inside every caption checkpoint.
+    Enough for anything that works on cached encoder features (e.g. the final
+    test evaluation). The vocabulary saved inside the checkpoint is used unless
+    ``vocab_path`` is given, in which case it must have the same size.
     """
     from src.data.caption_dataset import Vocabulary
     from src.models.caption_decoder import build_caption_decoder
-    from src.models.encoder_adapter import build_encoder
 
-    key = (str(checkpoint_path), str(vocab_path), str(encoder_checkpoint), str(device))
-    if key in _CACHE:
-        return _CACHE[key]
     payload = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     meta = payload["metadata"]
     if vocab_path is not None:
@@ -153,16 +148,33 @@ def load_caption_model(checkpoint_path: str | Path, vocab_path: str | Path | Non
         saved = meta["vocab"]
         vocab = Vocabulary(saved["id_to_word"], min_freq=saved.get("min_freq", 5),
                            max_length=saved.get("max_length"), max_caption_words=saved.get("max_caption_words"))
+    decoder = build_caption_decoder(meta["vocab_size"], meta["model"], encoder_dim=meta["encoder_dim"],
+                                    pad_id=vocab.pad_id)
+    decoder.load_state_dict(payload["decoder_state_dict"])
+    return decoder.to(device).eval(), vocab, {**meta, "epoch": payload.get("epoch"), "scores": payload.get("scores")}
+
+
+def load_caption_model(checkpoint_path: str | Path, vocab_path: str | Path | None = None,
+                       encoder_checkpoint: str | Path | None = None, device: str | torch.device = "cpu"):
+    """(encoder, decoder, vocab, metadata) from a caption ``best_model.pth``.
+
+    The checkpoint stores the decoder, its settings and the vocabulary. The
+    encoder weights come from ``encoder_checkpoint`` or the path saved at
+    training time (the P5 best_model.pth), because the frozen encoder is not
+    duplicated inside every caption checkpoint.
+    """
+    from src.models.encoder_adapter import build_encoder
+
+    key = (str(checkpoint_path), str(vocab_path), str(encoder_checkpoint), str(device))
+    if key in _CACHE:
+        return _CACHE[key]
+    decoder, vocab, meta = load_caption_decoder(checkpoint_path, vocab_path, device)
     encoder_path = encoder_checkpoint or meta.get("encoder_checkpoint")
     if not encoder_path or not Path(encoder_path).is_file():
         raise FileNotFoundError(
             f"Encoder checkpoint not found ({encoder_path}). Pass --encoder-checkpoint with the P5 best_model.pth.")
     encoder = build_encoder(meta["encoder_name"], encoder_path, freeze=True).to(device).eval()
-    decoder = build_caption_decoder(meta["vocab_size"], meta["model"], encoder_dim=meta["encoder_dim"],
-                                    pad_id=vocab.pad_id)
-    decoder.load_state_dict(payload["decoder_state_dict"])
-    decoder.to(device).eval()
-    _CACHE[key] = (encoder, decoder, vocab)
+    _CACHE[key] = (encoder, decoder, vocab, meta)
     return _CACHE[key]
 
 
@@ -170,18 +182,27 @@ def load_caption_model(checkpoint_path: str | Path, vocab_path: str | Path | Non
 def predict_caption(image_path: str | Path, checkpoint_path: str | Path, vocab_path: str | Path | None = None,
                     encoder_checkpoint: str | Path | None = None, beam_size: int = 3,
                     max_length: int | None = None, device: str = "auto") -> dict:
-    """Caption one photo. Returns {"caption": str, "beam_size": int, ...}."""
+    """Caption one photo. Returns {"caption": str, "beam_size": int, ...}.
+
+    The photo is resized exactly like the images whose features the decoder
+    was trained on (``data.image_size`` and ``data.eval_resize`` saved in the
+    checkpoint), so training and inference see the same geometry.
+    """
     from PIL import Image
 
     from src.data.augmentation import build_eval_transform
 
     target = torch.device("cuda" if device == "auto" and torch.cuda.is_available()
                           else ("cpu" if device == "auto" else device))
-    encoder, decoder, vocab = load_caption_model(checkpoint_path, vocab_path, encoder_checkpoint, target)
+    encoder, decoder, vocab, meta = load_caption_model(checkpoint_path, vocab_path, encoder_checkpoint, target)
+    data = (meta.get("config") or {}).get("data", {})
+    transform = build_eval_transform(int(data.get("image_size", 224)),
+                                     resize_mode=data.get("eval_resize", "squash"))
     with Image.open(image_path) as image:
-        x = build_eval_transform(224)(image.convert("RGB")).unsqueeze(0).to(target)
+        x = transform(image.convert("RGB")).unsqueeze(0).to(target)
     features = encoder(x)[-1]
-    caption = decode_batch(decoder, features, vocab, beam_size=beam_size, max_length=max_length)[0]
+    caption = decode_batch(decoder, features, vocab, beam_size=beam_size,
+                           max_length=max_length or meta.get("max_length"))[0]
     return {"caption": caption, "beam_size": beam_size, "image": str(image_path)}
 
 

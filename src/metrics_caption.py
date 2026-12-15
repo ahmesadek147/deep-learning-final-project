@@ -9,8 +9,14 @@ way. Already-tokenised lists of words are accepted too.
 - ``bleu``    : corpus BLEU-1 ... BLEU-4 (nltk), all references per image, smoothing method 1.
 - ``rouge_l`` : ROUGE-L F1 (rouge-score); per image the best-matching
                 reference counts, then the mean over images.
+- ``cider``   : CIDEr-D (official MS-COCO implementation, ``pycocoevalcap``).
+                Each n-gram is weighted by TF-IDF over the reference sets, so
+                n-grams that almost every CUB caption contains ("this bird
+                has") count little and image-specific ones ("red crown")
+                count a lot. That makes it the metric least fooled by the CUB
+                caption template. Range 0 to 10 (x10 scale, usually 0-3).
 
-Both scores are in [0, 1]; papers often print them x100. See
+BLEU and ROUGE-L are in [0, 1]; papers often print them x100. See
 docs/M2_METRICS.md for how to read them.
 """
 from __future__ import annotations
@@ -21,7 +27,7 @@ from nltk.translate.bleu_score import SmoothingFunction, corpus_bleu
 
 from src.data.captions import clean_caption
 
-__all__ = ["tokenize_caption", "bleu", "rouge_l", "caption_metrics"]
+__all__ = ["tokenize_caption", "bleu", "rouge_l", "cider", "caption_metrics"]
 
 Caption = Union[str, Sequence[str]]
 _BLEU_WEIGHTS = {
@@ -89,6 +95,26 @@ def rouge_l(hyps: Sequence[Caption], refs: Sequence[Sequence[Caption]], reductio
     raise ValueError(f"reduction must be 'mean' or 'none', got {reduction!r}")
 
 
+def cider(hyps: Sequence[Caption], refs: Sequence[Sequence[Caption]], reduction: str = "mean"):
+    """CIDEr-D over the whole set (document frequencies come from these references).
+
+    Uses our tokenisation (``tokenize_caption``) for hypotheses and references,
+    so it is consistent with BLEU and ROUGE-L here; numbers differ slightly
+    from papers that use the PTB tokenizer.
+    """
+    from pycocoevalcap.cider.cider import Cider
+
+    _check(hyps, refs)
+    gts = {i: [" ".join(tokenize_caption(r)) for r in image_refs] for i, image_refs in enumerate(refs)}
+    res = {i: [" ".join(tokenize_caption(h))] for i, h in enumerate(hyps)}
+    score, scores = Cider().compute_score(gts, res)
+    if reduction == "none":
+        return [float(s) for s in scores]
+    if reduction == "mean":
+        return float(score)
+    raise ValueError(f"reduction must be 'mean' or 'none', got {reduction!r}")
+
+
 def caption_metrics(hyps: Sequence[Caption], refs: Sequence[Sequence[Caption]]) -> dict[str, float]:
-    """BLEU-1..4 and ROUGE-L in one dict, ready for MLflow or metrics.json."""
-    return {**bleu(hyps, refs), "rouge_l": rouge_l(hyps, refs)}
+    """BLEU-1..4, ROUGE-L and CIDEr-D in one dict, ready for MLflow or metrics.json."""
+    return {**bleu(hyps, refs), "rouge_l": rouge_l(hyps, refs), "cider": cider(hyps, refs)}

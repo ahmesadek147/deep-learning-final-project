@@ -13,12 +13,14 @@ Examples::
     # Image Captioning (Milestone 2, Task 2.2)
     python -m src.cli train --task caption --config configs/caption.yaml
     python -m src.cli predict --task caption --image bird.jpg --checkpoint best_model.pth
+
+    # Final test evaluation of a validation-selected checkpoint (once per model)
+    python -m src.cli evaluate --task colorization --config configs/colorization_finetune.yaml --checkpoint best_model.pth
+    python -m src.cli evaluate --task caption --config configs/caption.yaml --checkpoint best_model.pth --beam-size 3
 """
 from __future__ import annotations
 
 import argparse
-import importlib
-import inspect
 import json
 from pathlib import Path
 
@@ -34,6 +36,12 @@ DEFAULT_CONFIGS = {
     "classification": Path("configs/experiment.yaml"),
     "colorization": Path("configs/colorization.yaml"),
     "caption": Path("configs/caption.yaml"),
+}
+# Each task writes its final test results to its own folder, so no task can overwrite another's.
+DEFAULT_EVALUATION_DIRS = {
+    "classification": Path("outputs/evaluation"),
+    "colorization": Path("outputs/evaluation/colorization"),
+    "caption": Path("outputs/evaluation/caption"),
 }
 
 
@@ -106,57 +114,28 @@ def run_colorization_training(config: dict, resume: bool = False) -> dict:
 
 def run_caption_training(config: dict, resume: bool = False):
     """Thin hook delegating caption training to ``src.training.train_caption``."""
-    try:
-        module = importlib.import_module("src.training.train_caption")
-    except ModuleNotFoundError as exc:
-        if exc.name == "src.training.train_caption":
-            raise NotImplementedError(
-                "Caption training requires src/training/train_caption.py exporting "
-                "train_caption(config, resume=False)."
-            ) from exc
-        raise
-    fn = getattr(module, "train_caption", None)
-    if not callable(fn):
-        raise NotImplementedError(
-            "src/training/train_caption.py must expose a callable train_caption(config, resume=False)."
-        )
-    params = inspect.signature(fn).parameters
-    if "resume" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
-        return fn(config, resume=resume)
-    return fn(config)
+    from src.training.train_caption import train_caption
+
+    return train_caption(config, resume=resume)
 
 
-def _run_m2_evaluation(task: str, args: argparse.Namespace):
-    """Thin hook delegating Milestone 2 evaluation to ``src.evaluate_<task>``."""
-    module_name = f"src.evaluate_{task}"
-    try:
-        module = importlib.import_module(module_name)
-    except ModuleNotFoundError as exc:
-        if exc.name == module_name:
-            raise NotImplementedError(
-                f"{task.capitalize()} evaluation requires src/evaluate_{task}.py exporting "
-                f"evaluate_{task}(...)."
-            ) from exc
-        raise
-    fn = getattr(module, f"evaluate_{task}", None)
-    if not callable(fn):
-        raise NotImplementedError(
-            f"src/evaluate_{task}.py must expose a callable evaluate_{task}(...)."
-        )
+def run_m2_evaluation(task: str, args: argparse.Namespace) -> dict:
+    """Evaluate a Milestone 2 checkpoint on the official test split (or on 'val' to test the pipeline)."""
     config_path = args.config or DEFAULT_CONFIGS[task]
     config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8")) or {}
-    kwargs = {
-        "config": config,
-        "checkpoint": args.checkpoint,
-        "checkpoint_path": args.checkpoint,
-        "output_dir": args.output_dir,
-        "vocab_path": args.vocab_override or Path("outputs/captions/vocab.json"),
-        "device": args.device or "auto",
-    }
-    params = inspect.signature(fn).parameters
-    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
-        return fn(**kwargs)
-    return fn(**{k: v for k, v in kwargs.items() if k in params and v is not None})
+    output_dir = args.output_dir or DEFAULT_EVALUATION_DIRS[task]
+    common = {"checkpoint": args.checkpoint, "output_dir": output_dir, "device": args.device or "auto",
+              "force": args.force, "max_samples": args.max_eval_samples, "split": args.eval_split}
+    if task == "colorization":
+        from src.evaluate_colorization import evaluate_colorization
+
+        return evaluate_colorization(config, **common)
+    from src.evaluate_caption import evaluate_caption
+
+    if args.features_dir is not None:
+        config.setdefault("data", {})["features_dir"] = args.features_dir
+    beam_size = args.beam_size_override if args.beam_size_override is not None else 3
+    return evaluate_caption(config, beam_size=beam_size, vocab_path=args.vocab_override, **common)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -260,8 +239,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("outputs/evaluation"),
-        help="Final evaluation output directory.",
+        default=None,
+        help="Final evaluation output directory (default: outputs/evaluation for classification, "
+        "outputs/evaluation/<task> for colorization and caption).",
+    )
+    parser.add_argument(
+        "--eval-split",
+        choices=["test", "val"],
+        default="test",
+        help="Milestone 2 evaluate: 'test' is the single final run; 'val' checks the pipeline "
+        "on validation without touching the test set.",
+    )
+    parser.add_argument(
+        "--max-eval-samples",
+        type=int,
+        default=None,
+        help="Milestone 2 evaluate: only the first N images (pipeline checks with --eval-split val).",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Milestone 2 evaluate: overwrite an existing test result. Only for re-running a crashed "
+        "or buggy evaluation, never for trying another checkpoint on test.",
     )
     parser.add_argument(
         "--gradcam-dir",
@@ -347,9 +346,12 @@ def main(argv: list[str] | None = None) -> None:
         if args.task != "classification":
             if args.checkpoint is None:
                 parser.error(f"Evaluation for --task {args.task} requires --checkpoint")
+            if not Path(args.checkpoint).is_file():
+                parser.error(f"Checkpoint not found: {args.checkpoint}")
             try:
-                print(_run_m2_evaluation(args.task, args))
-            except (OSError, ValueError, RuntimeError, NotImplementedError) as error:
+                result = run_m2_evaluation(args.task, args)
+                print(f"Results written to {result['output_dir']}")
+            except (OSError, ValueError, RuntimeError) as error:
                 parser.error(str(error))
             return
         if args.part not in {"p4", "p5", "both"}:
@@ -371,7 +373,8 @@ def main(argv: list[str] | None = None) -> None:
             config["_mlflow_by_part"] = {name: value["mlflow"] for name, value in document_configs}
             if args.eval_resize is not None:
                 config.setdefault("data", {})["eval_resize"] = args.eval_resize
-            print(run_final_evaluation(config, checkpoints, args.output_dir, args.gradcam_dir))
+            output_dir = args.output_dir or DEFAULT_EVALUATION_DIRS["classification"]
+            print(run_final_evaluation(config, checkpoints, output_dir, args.gradcam_dir))
         except (OSError, ValueError, RuntimeError) as error:
             parser.error(str(error))
         return

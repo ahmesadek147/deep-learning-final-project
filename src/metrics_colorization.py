@@ -14,7 +14,6 @@ and worst examples for figures. See docs/M2_METRICS.md for how to read them.
 """
 from __future__ import annotations
 
-import math
 
 import numpy as np
 import torch
@@ -85,7 +84,8 @@ def ssim(pred, target, window_size: int = 11, reduction: str = "mean"):
 
 def colorization_metrics(pred, target, include_ssim: bool = True) -> dict[str, float]:
     """All colorization metrics as one dict, ready for MLflow or metrics.json."""
+    # psnr() already caps identical images at MAX_PSNR; MAE and SSIM are always finite.
     scores = {"psnr": psnr(pred, target), "mae": mae(pred, target)}
     if include_ssim:
         scores["ssim"] = ssim(pred, target)
-    return {key: (value if math.isfinite(value) else MAX_PSNR) for key, value in scores.items()}
+    return scores

@@ -9,8 +9,10 @@ Steps:
 1. **Feature cache.** The encoder is frozen (brief section 6.2), so its output
    for an image never changes. Every train, val and test image is run through
    it once, and the last feature map (1280 x 7 x 7 for EfficientNet-B0) is
-   saved in float16 to ``data.features_dir/{train,val,test}.pt``. Missing files
-   are created automatically at the start of training. Training then reads
+   saved in float16 to ``data.features_dir/{train,val,test}.pt``, together with
+   the encoder's weight fingerprint so the test evaluation can check that
+   train and test features come from the same encoder. Missing files are
+   created automatically at the start of training. Training then reads
    these tensors and each epoch takes seconds, not minutes.
 2. **Training.** Teacher forcing; cross-entropy on the next word ignoring
    <pad>, plus the doubly stochastic attention penalty (``alpha_c``); AdamW,
@@ -136,7 +138,9 @@ def cache_features(config: dict, splits=("train", "validation", "test"), encoder
             chunks.append(encoder(images.to(device))[-1].half().cpu())
         features = torch.cat(chunks)
         torch.save({"features": features, "indices": list(dataset.indices), "split": split,
-                    "encoder": config["encoder"]["name"], "shape": list(features.shape[1:])}, path)
+                    "encoder": config["encoder"]["name"], "shape": list(features.shape[1:]),
+                    "encoder_checkpoint": str(config["encoder"].get("checkpoint")),
+                    "encoder_fingerprint": encoder_fingerprint(encoder)}, path)
         print(f"Cached {split}: {tuple(features.shape)} float16 -> {path} ({time.time() - started:.0f}s)")
         written[split] = path
     return written

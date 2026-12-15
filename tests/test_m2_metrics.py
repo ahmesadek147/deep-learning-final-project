@@ -146,3 +146,15 @@ def test_caption_input_validation():
         bleu(["a bird"], [])
     with pytest.raises(ValueError):
         bleu(["a bird"], ["a bird"])  # refs must be a list per image
+
+
+def test_cider_rewards_image_specific_words_over_the_shared_template():
+    from src.metrics_caption import cider
+
+    refs = [["this bird has a red crown and black wings", "a bird with a red crown"],
+            ["this bird has a yellow belly and grey wings", "a bird with a yellow belly"],
+            ["this bird has a blue back and white belly", "a small bird with a blue back"]]
+    specific = ["this bird has a red crown", "this bird has a yellow belly", "this bird has a blue back"]
+    template = ["this bird has a"] * 3
+    assert cider(specific, refs) > cider(template, refs)
+    assert len(cider(specific, refs, reduction="none")) == 3
