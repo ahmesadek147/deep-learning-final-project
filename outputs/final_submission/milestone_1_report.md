@@ -280,7 +280,7 @@ The paper *Explain via Any Concept: Concept Bottleneck Model with Open Vocabular
 - The corrected P5 test result is based on one selected checkpoint and one untouched test evaluation.
 - Class-level performance is uneven; fine-grained seabird and related-species confusions remain prominent in the historical error analysis.
 - The RTX 3050's memory constrained batch sizes and contributed to a relatively short corrected training budget.
-- The requirements file is unpinned, and exact Hugging Face cache/network state is external to the repository.
+- torch and torchvision are pinned (2.9.1 / 0.24.1) and the other packages have tested minimum versions; there is no full lock file, and Hugging Face cache/network state is external to the repository.
 
 ## 13. Conclusion and Future Work
 
