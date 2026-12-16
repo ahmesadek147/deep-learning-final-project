@@ -237,20 +237,76 @@ python -m pytest -q
 
 ## Milestone 1 — Image Classification (`--task classification`)
 
-Both classification experiment paths (`p4` scratch CNN and `p5` transfer learning) use
-`Multimodal-Fatima/CUB_train` (5,994 images), with `configs/experiment.yaml` holding shared
-settings under `common`. Validation metrics are accuracy, macro precision, macro recall, and
-macro F1.
+All classification runs use `Multimodal-Fatima/CUB_train` (5,994 images) with the duplicate-safe
+v2 split (`outputs/splits/cub_train_val_v2_seed42.json`: 4,794 train / 1,200 validation). Models
+are selected on validation macro F1; the official `CUB_test` split (5,794 images) was evaluated
+once per final model. Full results: `outputs/final_submission/milestone_1_report.md`.
+
+**Final models** (checkpoints in the Drive folder above):
+
+| Model | Test accuracy | Test macro F1 | Checkpoint |
+|---|---:|---:|---|
+| P4: residual CNN trained from scratch, Mixup/CutMix, epoch 221 of 260 (flip test-time augmentation) | 60.72% | 60.73% | `P4_scratch_cnn/best_model.pth` |
+| P5: ImageNet-pretrained EfficientNet-B0, fully fine-tuned | 74.63% | 74.28% | `P5_efficientnet_b0/best_model.pth` |
+
+**Train the final models:**
 
 ```bash
-# Part 4: complete grid search (8 configurations)
+# P4: the grid-selected residual CNN (depth 5, width 32), trained from scratch for 260 epochs
+# with Mixup/CutMix, label smoothing and warmup + cosine LR (writes outputs/p4_scoped/runs/p4_residual_mix260/)
+python -m src.training.p4_mixup --config configs/p4_mixup_260.yaml \
+  --output-root outputs/p4_scoped --run-id p4_residual_mix260
+# ... add --resume to continue after a Colab disconnect
+
+# P5: controlled transfer study (ResNet18 and EfficientNet-B0, frozen vs fine-tuned, one factor at a time)
+python -m src.training.transfer_study --config configs/p5_transfer_study.yaml
+# ... or only the final model's configuration
+python -m src.training.transfer_study --config configs/p5_transfer_study.yaml --only efficientnet_b0-finetune-lr1e-4
+```
+
+The final P5 checkpoint is `efficientnet_b0-finetune-lr1e-4` with a longer budget: set
+`common.training.epochs: 40` and `common.early_stopping.patience: 5` in
+`configs/p5_transfer_study.yaml` (the committed study uses 10 epochs and patience 3).
+
+**Evaluate on the official test split** (writes metrics, classification report, confusion matrix
+and Grad-CAM panels; use new output folders so the committed results are not overwritten):
+
+```bash
+python -m src.cli evaluate --part p5 --config configs/experiment.yaml \
+  --checkpoint-p5 /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth \
+  --output-dir outputs/evaluation/p5_rerun --gradcam-dir outputs/gradcam_p5_rerun
+
+python -m src.cli evaluate --part p4 --config configs/experiment.yaml \
+  --checkpoint-p4 /content/drive/MyDrive/CUB_Team_Models/P4_scratch_cnn/best_model.pth \
+  --output-dir outputs/evaluation/p4_rerun --gradcam-dir outputs/gradcam_p4_rerun
+```
+
+The committed P4 test result (`outputs/evaluation/p4_study_winner/`) averaged each image with its
+horizontal mirror (chosen on validation, see `docs/P4_GRID_DEPTH_WIDTH_RESULTS.md`); `src.cli
+evaluate` scores single images, so its P4 numbers come out slightly lower.
+
+**Predict one image** with the final model:
+
+```bash
+python -m src.cli predict --task classification \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth
+```
+
+**Hyperparameter searches** (report section 7). These ran first, on the earlier random split, and
+produced the Grid Search vs Random Search comparison:
+
+```bash
+# Part 4: grid search over the initial SimpleCNN (8 configurations)
 python -m src.cli search --part p4 --config configs/experiment.yaml
 
-# Part 5: reproducible random search (8 trials)
+# Part 5: seeded random search over ResNet18 (8 trials)
 python -m src.cli search --part p5 --config configs/experiment.yaml
 
-# Run P4 followed by P5 with the same common configuration
-python -m src.cli search --part both --config configs/experiment.yaml
+# P4 architecture comparison on the v2 split (SimpleCNN vs delayed pooling vs residual, 10 epochs)
+python -m src.training.p4_experiments architectures --config configs/p4_architecture.yaml
+# The residual depth x width grid (4 trials x 40 epochs) that chose depth 5, width 32:
+# configs/p4_residual_depth_width_40.yaml, results in docs/P4_GRID_DEPTH_WIDTH_RESULTS.md
 ```
 
 Direct smoke training runs:
@@ -259,28 +315,6 @@ Direct smoke training runs:
 python -m src.cli train --task classification --part p4 --epochs 1 --max-train-samples 16 --max-val-samples 8
 python -m src.cli train --task classification --part p5 --epochs 1 --max-train-samples 16 --max-val-samples 8
 ```
-
-Single-image classification prediction:
-
-```bash
-python -m src.cli predict --task classification \
-  --image path/to/bird.jpg \
-  --checkpoint outputs/checkpoints/p5_random/<run-id>/best_model.pth
-```
-
-Final test evaluation on the untouched `CUB_test` split (this command reproduces the first
-baseline checkpoints; the final P4 and P5 models reported in
-`outputs/final_submission/milestone_1_report.md` are in the Drive folders `P4_scratch_cnn` and
-`P5_efficientnet_b0`):
-
-```bash
-python -m src.cli evaluate --part both --config configs/experiment.yaml \
-  --checkpoint-p4 outputs/checkpoints/p4_grid/grid-18850aea-trial-003/best_model.pth \
-  --checkpoint-p5 outputs/checkpoints/p5_random/random-618382b5-trial-005/best_model.pth
-```
-
-Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are written to
-`outputs/gradcam/`.
 
 ---
 
