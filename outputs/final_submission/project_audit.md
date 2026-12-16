@@ -1,3 +1,4 @@
+> **Superseded (30 Oct audit, before the final models and Milestone 2).** Since then, benchmarks were added (`published_benchmark_comparison.md`, `outputs/evaluation/colorization/open_source_zhang_eccv16.json`, `outputs/evaluation/caption/open_source_blip.json`), final P5 Grad-CAM is in `p5_extended/gradcam/`, and MLflow evidence is in `outputs/m2_training/mlflow_export/`. See `outputs/README.md` for which results are final.
 # Final Project Audit
 
 Audit date: 2026-10-30. This audit uses existing artifacts only; no model was
