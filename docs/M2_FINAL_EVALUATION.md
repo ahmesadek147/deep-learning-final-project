@@ -7,8 +7,9 @@ Tests: `tests/test_m2_final_evaluation.py`. Commands: `scripts/run_m2_final_eval
 ## Protocol (course rule: choose on validation, test once)
 
 - **Checkpoints are fixed before the test set is opened.** Colorization: best validation PSNR
-  (`unet_effb0_finetune`, val PSNR 24.75). Captioning: best validation BLEU-4, decoded with beam
-  size 3 because beam beat greedy on validation (`decoding_comparison.json`, val BLEU-4 0.681).
+  (`unet_effb0_finetune`, val PSNR 24.75). Captioning, first run: best validation BLEU-4, decoded with
+  beam size 3 because beam beat greedy on validation (`decoding_comparison.json`, val BLEU-4 0.681).
+  Captioning, final model: the CIDEr-D follow-up below, every setting chosen on validation CIDEr-D.
 - **One test run per model.** Each evaluator refuses to write into a folder that already holds
   `metrics.json` unless `--force` is given. `--force` exists for a crashed run or a bug in the
   evaluation code, not for trying another checkpoint.
@@ -102,7 +103,10 @@ fine-tuned model was evaluated on test.
 - `worst_psnr.png` shows the typical L1 failure: when a bird could plausibly be several colours, the
   model predicts a desaturated average (brownish/greyish) instead of a confident wrong colour.
 
-### Captioning (5,794 test images, beam size 3, ~10 references each)
+### Captioning, first run (5,794 test images, beam size 3, ~10 references each)
+
+The final captioning model is the follow-up in the next section (test CIDEr-D 0.835). This first run
+is kept as the result it improves on, and its analysis is what motivated the follow-up.
 
 | Method | BLEU-1 | BLEU-4 | ROUGE-L | CIDEr-D |
 |---|---:|---:|---:|---:|
@@ -131,7 +135,7 @@ validation CIDEr-D instead of BLEU-4, reduce the beam's preference for short gen
 (higher length penalty or diverse beam search), and add a penalty on repeated captions or
 scheduled sampling, then re-evaluate on validation before any new test run.
 
-### Captioning follow-up: training and selecting for CIDEr-D (test run once on 2026-12-16)
+### Final captioning model: training and selecting for CIDEr-D (test run once on 2026-12-16)
 
 The fixes listed above were tried as a separate experiment (`configs/caption_cider.yaml`,
 `docs/M2_CAPTION_CIDER.md`). The decoder architecture, frozen encoder features, splits and
@@ -148,8 +152,8 @@ al. 2015), kept because it beat plain decoding on validation.
 
 | Method | BLEU-4 | ROUGE-L | CIDEr-D | Distinct captions |
 |---|---:|---:|---:|---:|
-| **Follow-up (CIDEr-D selection + SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
-| Original model (BLEU-4 selection, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
+| **Final model (CIDEr-D selection + SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
+| First run (BLEU-4 selection, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
 | Nearest neighbour (k = 10) | 0.665 | 0.741 | 0.777 | 6.6% |
 | Prior caption | 0.606 | 0.713 | 0.329 | 0.0% |
 
@@ -182,8 +186,8 @@ vivid ones, so the figures should be judged alongside the numbers.
 
 | Captioning method | BLEU-4 ↑ | ROUGE-L ↑ | CIDEr-D ↑ | Distinct captions |
 |---|---:|---:|---:|---:|
-| **Ours, CIDEr-D follow-up (SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
-| Ours (LSTM + attention, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
+| **Ours, final model (CIDEr-D selection + SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
+| Ours, first run (LSTM + attention, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
 | Nearest neighbour (k = 10) | 0.665 | 0.741 | 0.777 | 6.6% |
 | BLIP base, zero-shot | 0.075 | 0.330 | 0.034 | 25.0% |
 
@@ -192,7 +196,7 @@ BLIP writes short, fluent web-style captions ("a small bird perched on a branch 
 describe parts and colours, so BLIP shares almost no n-grams with them and scores near zero, even
 though many of its captions are correct. This is the clearest evidence in the project that n-gram
 metrics measure agreement with the annotation style: a small model trained on CUB captions wins by
-an order of magnitude, while BLIP's captions are four times more varied than ours (25% vs 1.9%
+an order of magnitude, while BLIP's captions are about ten times more varied than our final model's (25% vs 2.3%
 distinct).
 
 ## Fair comparison with open-source models
