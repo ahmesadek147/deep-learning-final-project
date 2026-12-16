@@ -418,8 +418,7 @@ python -m src.cli train --task classification --part p5 --epochs 1 --max-train-s
 
 ### Milestone 2
 - **Abdulrahman Mostafa:** Shared encoder adapter (`src/models/encoder_adapter.py`) + colorization U-Net model and training (`src/models/colorization.py`, `src/training/train_colorization.py`)
-- **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
-- CIDEr-D captioning follow-up (`configs/caption_cider.yaml`, `src/training/scst.py`, `src/caption_decoding_search.py`, `src/caption_rerank.py`, `docs/M2_CAPTION_CIDER.md`)
+- **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`); improved captioning model, the final one: CIDEr-D 0.712 → 0.835 (`configs/caption_cider.yaml`, `src/training/scst.py`, `src/caption_decoding_search.py`, `src/caption_rerank.py`, `docs/M2_CAPTION_CIDER.md`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
 - **Ahmed Sadek:** Captioning model: LSTM + attention decoder (`src/models/caption_decoder.py`), feature caching and training (`src/training/train_caption.py`), greedy/beam search inference (`src/caption_inference.py`), with tests (`tests/test_caption_model.py`) and design notes (`docs/M2_CAPTION_MODEL.md`)
 - **Marwan Wagih:** Colorization data pipeline (`src/data/colorization.py`) + all metric functions for both tasks (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests
