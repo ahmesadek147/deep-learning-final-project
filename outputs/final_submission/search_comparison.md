@@ -38,12 +38,18 @@ The project also evaluated the P4 grid winner over a longer training budget and 
 |---|---|---:|---:|---:|
 | P4 Residual CNN, depth 5 and width 32, continued from its grid checkpoint | 120 total epochs | **101** | **48.12%** | **49.08%** |
 | P5 EfficientNet-B0, fully fine-tuned at learning rate 0.0001, best run in the controlled transfer study | Up to 10 epochs | **9** | **70.76%** | **72.75%** |
+| **Final P4:** the same Residual CNN trained from scratch with Mixup/CutMix, label smoothing and warmup + cosine learning rate | 260 epochs | **221** | **58.44%** | **59.58%** |
+| **Final P5:** the controlled-study winner retrained with a longer budget | Up to 40 epochs, early stopping (patience 5) ended it at epoch 20 | **15** | **72.83%** | **74.42%** |
 
 For P4, the additional 80 epochs took **105.58 minutes** and raised the best validation macro-F1 by **17.99 percentage points** over the 40-epoch grid result. Macro-F1 peaked at epoch 101 and finished at **47.43%** at epoch 120. Between those epochs, training loss fell from 0.2664 to 0.2306 while validation loss rose from 2.6600 to 2.6963. P4 selected the epoch-101 checkpoint.
 
+The 120-epoch continuation was then replaced by the 260-epoch Mixup/CutMix run, which raised validation macro-F1 by a further **10.32 points** to 58.44%. The continuation's history was removed from the repository at that point, so only its summary numbers above remain.
+
 For P5, **66.90%** is the winning macro-F1 from the eight-trial Random Search. **70.76%** comes from the separate controlled transfer study. The latter configuration used a different learning rate, so the two scores belong to distinct runs.
 
-**Model evidence:** [Final P4 training history and curves](../p4_scoped/runs/p4_residual_mix260/) · [P5 controlled transfer study](p5_transfer_study_report.md)
+Giving the controlled-study winner a longer budget raised P5 validation macro-F1 by **2.07 points** (70.76% to 72.83%).
+
+**Model evidence:** [Final P4 training history and curves](../p4_scoped/runs/p4_residual_mix260/) · [P5 controlled transfer study](p5_transfer_study_report.md) · [Final P5 validation comparison](p5_extended/validation_comparison.json)
 
 ## 3. Official test results by checkpoint
 
@@ -53,12 +59,14 @@ The official CUB test partition contains 5,794 images. Each score below is tied 
 |---|---:|---:|
 | P4 Residual CNN, Trial 04 at epoch 40 | 32.69% | 32.45% |
 | P5 corrected frozen ResNet18 | 44.96% | 44.16% |
-| P4 Residual CNN, Trial 04 at selected epoch 101 | Pending | Pending |
-| P5 fine-tuned EfficientNet-B0, controlled-study winner at epoch 9 | Pending | Pending |
+| **Final P4:** Residual CNN from scratch, Mixup/CutMix, epoch 221 of 260, horizontal-flip test-time augmentation | **60.72%** | **60.73%** |
+| **Final P5:** fine-tuned EfficientNet-B0, epoch 15 | **74.63%** | **74.28%** |
 
-The final held-out scratch-versus-transfer comparison requires test metrics for the selected checkpoints under the same evaluation protocol.
+The epoch-101 continuation checkpoint and the 10-epoch EfficientNet-B0 were never evaluated on test, because both were replaced by the final runs before the test set was used. Flip test-time augmentation for P4 was chosen on validation (it raised validation macro-F1 from 58.44% to 59.27%) before the test run.
 
-**Test evidence:** [P4 epoch-40 metrics](../P4_Unseen_Test_Results/metrics.json) · [P5 corrected ResNet18 metrics](../evaluation/p5_corrected/metrics.json)
+**Final scratch versus transfer (held-out test):** transfer learning beats training from scratch by **13.91 points** of accuracy and **13.55 points** of macro-F1. The scratch model still reaches 60.7% on 200 classes with no pretraining.
+
+**Test evidence:** [P4 epoch-40 metrics](../P4_Unseen_Test_Results/metrics.json) · [P5 corrected ResNet18 metrics](../evaluation/p5_corrected/metrics.json) · [Final P4 metrics](../evaluation/p4_study_winner/metrics.json) · [Final P5 metrics](../evaluation/p5_study_winner/metrics.json)
 
 ## 4. Historical SimpleCNN and ResNet18 searches
 
