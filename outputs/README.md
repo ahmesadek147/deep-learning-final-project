@@ -38,8 +38,8 @@ in Git.
 | Folder | What it is | Result (test unless marked) |
 |---|---|---|
 | `evaluation/colorization/` | **final colorization**, U-Net on fine-tuned EfficientNet-B0, with baselines and Zhang et al. | PSNR 24.57 dB, SSIM 0.935 |
-| `evaluation/caption/` | **main captioning result**, LSTM + attention, beam 3, with baselines and BLIP | CIDEr-D 0.712 |
-| `evaluation/caption_cider/` | **captioning improvement**, the same decoder after CIDEr-D self-critical training and consensus reranking | CIDEr-D 0.835 |
+| `evaluation/caption_cider/` | **final captioning model**, the same decoder after CIDEr-D self-critical training and consensus reranking | **BLEU-4 0.687, ROUGE-L 0.756, CIDEr-D 0.835** |
+| `evaluation/caption/` | captioning first run (the result the final model improves on), LSTM + attention, beam 3, with baselines and BLIP | CIDEr-D 0.712 |
 | `m2_training/colorization_frozen/`, `m2_training/colorization_finetune/` | colorization training curves and histories | validation PSNR 24.46 dB (frozen) / 24.75 dB (fine-tuned) |
 | `m2_training/caption_lstm_attn/`, `m2_training/caption_lstm_attn_cider/` | captioning training curves, decoding comparisons | validation only (BLEU-4 0.681 with beam 3; follow-up CIDEr-D 0.837) |
 | `m2_training/mlflow_export/` | MLflow export: every Milestone 2 run (table plus metric curves) | tracking evidence, no score of its own |
