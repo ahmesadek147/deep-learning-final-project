@@ -4,8 +4,9 @@ Code: `src/training/train_caption.py`, `src/training/scst.py`, `src/caption_deco
 `src/caption_rerank.py`, `src/caption_inference.py`, `src/metrics_caption.py` (`CiderD`). Config: `configs/caption_cider.yaml`.
 Tests: `tests/test_caption_cider.py`.
 
-The original captioning run (`configs/caption.yaml`, `lstm_attn_effb0`, evaluated once in
-`outputs/evaluation/caption/`) stays the main reported result. This is a follow-up experiment with
+This follow-up is the **final captioning model**. The first run (`configs/caption.yaml`,
+`lstm_attn_effb0`, evaluated once in `outputs/evaluation/caption/`) is kept as the result it
+improves on. The follow-up uses
 the **same decoder architecture on the same frozen P5 EfficientNet-B0 features**. Only the training
 signal, the checkpoint selection and the decoding settings change. Every choice is made on
 validation, and its test run goes to a separate folder, `outputs/evaluation/caption_cider/`.
