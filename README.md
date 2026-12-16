@@ -129,6 +129,15 @@ python -m src.cli train --task colorization --config configs/colorization_finetu
 python -m src.cli train --task colorization --config configs/colorization.yaml --resume
 ```
 
+Test results (5,790 colour images of `CUB_test`, evaluated once; `outputs/evaluation/colorization/`):
+
+| Method | PSNR (dB) ↑ | MAE ↓ | SSIM ↑ |
+|---|---:|---:|---:|
+| **U-Net on the fine-tuned EfficientNet-B0 encoder (final)** | **24.57** | **0.0447** | **0.935** |
+| Average training colour baseline | 22.84 | 0.0564 | 0.926 |
+| Grayscale baseline (a = b = 0) | 22.71 | 0.0587 | 0.926 |
+| Zhang et al. ECCV16, zero-shot | 22.07 | 0.0578 | 0.920 |
+
 **Predict (colorize one photo at its original resolution and save an output image):**
 
 ```bash
@@ -242,19 +251,28 @@ figures (best/worst PSNR grids, PSNR gain histogram, good/bad caption examples, 
 
 ### 5. View MLflow Experiments
 
+The Milestone 2 runs were tracked in two SQLite databases in the Drive folder
+(`M2_colorization/mlflow.db` and `M2_captioning/mlflow.db`). A committed export of every run
+(runs table and metric curves) is in `outputs/m2_training/mlflow_export/`.
+
 ```bash
-# Local tracking database
+# Open the Drive databases (copy them first so the originals are never written to)
+mlflow ui --backend-store-uri sqlite:///path/to/M2_captioning/mlflow.db
+mlflow ui --backend-store-uri sqlite:///path/to/M2_colorization/mlflow.db
+
+# A local smoke run's database
 mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db
 
-# Or start an MLflow tracking server
-mlflow server --host 127.0.0.1 --port 5000
+# Re-export a tracking store as tables and curves (read-only)
+python -m src.reporting.export_mlflow --tracking-uri sqlite:///path/to/mlflow.db
 ```
 
 Open `http://127.0.0.1:5000` in your browser.
 
 ### 6. Run Unit Tests
 
-All unit tests run offline on CPU with synthetic data (no GPU or dataset download required):
+The tests run on CPU with synthetic data. The few tests that read the real CUB data from Hugging Face
+are skipped when it is unavailable (222 tests pass on a fresh Colab clone):
 
 ```bash
 python -m pytest -q
@@ -268,6 +286,20 @@ All classification runs use `Multimodal-Fatima/CUB_train` (5,994 images) with th
 v2 split (`outputs/splits/cub_train_val_v2_seed42.json`: 4,794 train / 1,200 validation). Models
 are selected on validation macro F1; the official `CUB_test` split (5,794 images) was evaluated
 once per final model. Full results: `outputs/final_submission/milestone_1_report.md`.
+
+**Data understanding and EDA (Task 1.1)** (results committed in `outputs/eda/`, `outputs/data_audit/`,
+`outputs/splits/` and `outputs/captions/`):
+
+```bash
+# Class distribution, image sizes, caption statistics, broken images, duplicate images, channel modes
+python -m src.data.run_dataset_audit          # writes outputs/eda/ and outputs/data_audit/
+# Augmentation examples and audit of the configured transforms
+python -m src.data.run_augmentation_audit     # writes outputs/eda/augmentation_*
+# Duplicate-safe stratified train/validation split (fixes the duplicate leak found by the audit)
+python -m src.data.build_split_manifest       # writes outputs/splits/
+# Clean caption tables and training-only vocabulary (see Milestone 2, step 1)
+python -m src.data.caption_dataset
+```
 
 **Final models** (checkpoints in the Drive folder above):
 
@@ -352,15 +384,18 @@ python -m src.cli train --task classification --part p5 --epochs 1 --max-train-s
 - `notebooks/`: Exploratory notebooks
 - `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
 - `src/caption_inference.py`: Caption decoding (greedy and beam search) used by prediction and evaluation
-- `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`)
+- `src/caption_decoding_search.py`, `src/caption_rerank.py`: CIDEr-D follow-up: decoding settings and consensus reranking chosen on validation
+- `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`) and the EDA / audit scripts (`run_dataset_audit.py`, `run_augmentation_audit.py`, `build_split_manifest.py`)
 - `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `caption_decoder.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
-- `src/training/`: Training pipelines (`train_colorization.py`, `train_caption.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
+- `src/training/`: Training pipelines (`train_colorization.py`, `train_caption.py`, `scst.py`, `run_training.py`, `trainer.py`, `search.py`, `search_comparison.py`, `p4_experiments.py`, `p4_mixup.py`, `transfer_study.py`)
 - `src/metrics_colorization.py`, `src/metrics_caption.py`, `src/evaluation.py`: Evaluation and metric functions
 - `src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/final_evaluation_protocol.py`: Milestone 2 final test evaluation with baselines (test used once)
 - `src/benchmarks/`: Open-source comparisons on our split and metrics (Zhang et al. colorization, zero-shot BLIP)
 - `src/visualization/`: Grad-CAM and EDA plotting helpers
+- `src/reporting/`: MLflow export and report PDF builder
+- `scripts/`: End-to-end run scripts (`run_m2_final_evaluation.sh`, Milestone 1 completion scripts)
 - `tests/`: Offline CPU unit and regression tests
-- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive ([`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8))
+- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports; `outputs/README.md` says which folders are final and which are historical); heavy `.pth` checkpoints live on Google Drive ([`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8))
 
 ---
 
