@@ -10,7 +10,7 @@ in Git.
 | Folder | What it is | Test accuracy / macro F1 |
 |---|---|---|
 | `evaluation/p4_study_winner/` | **final P4**, residual CNN from scratch, Mixup/CutMix, epoch 221 of 260, flip TTA | **60.72% / 60.73%** |
-| `evaluation/p5_study_winner/` | **final P5**, EfficientNet-B0 fully fine-tuned, 40 epochs | **74.63% / 74.28%** |
+| `evaluation/p5_study_winner/` | **final P5**, EfficientNet-B0 fully fine-tuned, best epoch 15 of 20 (early stopping) | **74.63% / 74.28%** |
 | `final_submission/p5_extended/` | final P5 training record: per-epoch metrics, classification report, Grad-CAM (4 correct, 4 wrong) | same model as above |
 | `p4_scoped/runs/p4_residual_mix260/` | final P4 training record (curves, history) | |
 | `p4_scoped/runs/p4_architectures-trial-0*/`, `p4_scoped/search/` | P4 architecture comparison (SimpleCNN, delayed pooling, residual) on the corrected split | validation only |
