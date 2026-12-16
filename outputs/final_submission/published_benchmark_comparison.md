@@ -14,7 +14,7 @@ as history.
 
 | Model | Backbone | Test data | Accuracy | Protocol |
 |---|---|---|---:|---|
-| **Final P5 (this project)** | ImageNet-pretrained EfficientNet-B0, fully fine-tuned, 200-class head | `Multimodal-Fatima/CUB_test` (5,794 images) | **74.63%** | 40 epochs (early stopping, patience 5), lr 1e-4, batch 8, trained on 4,794 images of the duplicate-safe `stratified_group_v2` split, selected on validation macro F1, test evaluated once |
+| **Final P5 (this project)** | ImageNet-pretrained EfficientNet-B0, fully fine-tuned, 200-class head | `Multimodal-Fatima/CUB_test` (5,794 images) | **74.63%** | Budget of 40 epochs; early stopping (patience 5) ended training at epoch 20, best epoch 15; lr 1e-4, batch 8, trained on 4,794 images of the duplicate-safe `stratified_group_v2` split, selected on validation macro F1, test evaluated once |
 | Published reference | Standard black-box ResNet18 | CUB-200-2011 test | **79.9%** | Reported in *Explain via Any Concept* (ECCV 2024): ImageNet-pretrained, 200-class head, 100 epochs, default train/validation split |
 | Earlier P5 (historical) | ImageNet-pretrained ResNet18, frozen backbone | `Multimodal-Fatima/CUB_test` (5,794 images) | 44.96% | 10 epochs, `stratified_group_v2` split |
 
@@ -32,8 +32,8 @@ The published value is a reference point only. The accuracies are not directly c
 - **Training data.** The project trains on 4,794 images and holds 1,200 out for validation and
   checkpoint selection. A default CUB protocol trains on all 5,994 training images, which is 25% more
   data, or about 30 per class instead of about 24.
-- **Training length.** The project trained for 40 epochs (best epoch chosen on validation). The paper
-  states 100 epochs.
+- **Training length.** The project's run had a 40-epoch budget, but early stopping on validation
+  macro F1 ended it at epoch 20 (best epoch 15). The paper states 100 epochs.
 - **Backbone.** EfficientNet-B0 and ResNet18 have similar ImageNet accuracy, but they respond
   differently to fine-tuning recipes. Our own 10-epoch transfer study (validation only,
   `outputs/transfer_study/study_results.csv`) shows the effect of the recipe. Fine-tuning instead of
@@ -46,7 +46,7 @@ The published value is a reference point only. The accuracies are not directly c
 
 These differences mean the gap cannot be attributed to any single factor. The comparison shows that
 the final model is in the expected range for a fine-tuned ImageNet backbone on CUB. It was trained
-with less data and fewer epochs than the reference, and it reaches about 93% of the reference
+with less data and far fewer epochs than the reference, and it reaches about 93% of the reference
 accuracy.
 
 ## Reference
