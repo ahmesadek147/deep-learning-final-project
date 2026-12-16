@@ -1,0 +1,47 @@
+# outputs/: what each folder is
+
+Final results are marked **final**. Everything marked *historical* is kept on purpose. These are
+earlier runs that the reports discuss (what did not work, the leakage fix), and they are not the
+submitted models. Model checkpoints (`.pth`) are on Google Drive (see the top of `README.md`), not
+in Git.
+
+## Milestone 1: classification
+
+| Folder | What it is | Test accuracy / macro F1 |
+|---|---|---|
+| `evaluation/p4_study_winner/` | **final P4**, residual CNN from scratch, Mixup/CutMix, epoch 221 of 260, flip TTA | **60.72% / 60.73%** |
+| `evaluation/p5_study_winner/` | **final P5**, EfficientNet-B0 fully fine-tuned, 40 epochs | **74.63% / 74.28%** |
+| `final_submission/p5_extended/` | final P5 training record: per-epoch metrics, classification report, Grad-CAM (4 correct, 4 wrong) | same model as above |
+| `p4_scoped/runs/p4_residual_mix260/` | final P4 training record (curves, history) | |
+| `p4_scoped/runs/p4_architectures-trial-0*/`, `p4_scoped/search/` | P4 architecture comparison (SimpleCNN, delayed pooling, residual) on the corrected split | validation only |
+| `P4_Unseen_Test_Results/` | P4 depth x width grid winner after 40 epochs (made in Colab, outside the CLI) | 32.69% / 32.45% |
+| `transfer_study/` | P5 controlled transfer study (ResNet18 vs EfficientNet-B0, frozen vs fine-tuned) | validation only |
+| `evaluation/p5_corrected/`, `gradcam_corrected/` | earlier P5 ResNet18, retrained on the corrected (leak-free) split, and its Grad-CAM | 44.96% / 44.16% |
+| `search_summaries/` | trial tables of the Grid Search (P4) and Random Search (P5) | |
+| `final_submission/` | Milestone 1 report (`.md`, `.pdf`), search comparison, benchmark comparison, figures | |
+| `evaluation/p4/` | *historical*: initial SimpleCNN grid winner, legacy split | 5.94% / 4.57% |
+| `evaluation/p5/` | *historical*: P5 ResNet18 random-search winner, legacy split | 45.39% / 44.27% |
+| `evaluation/comparison.csv`, `evaluation/error_analysis.md`, `evaluation/p5_per_class_f1.png`, `evaluation/p5_top_confusions.png` | *historical*: comparison and error analysis of the two legacy checkpoints above | |
+
+## Data understanding (Task 1.1)
+
+| Folder | What it is |
+|---|---|
+| `eda/` | class distribution, image sizes, caption lengths, word frequencies, augmentation examples and audit |
+| `data_audit/` | broken images, duplicate images (the leak that led to the corrected split), channel modes, caption typos |
+| `splits/` | the corrected train/validation split (seed 42) used by all final models |
+| `captions/` | cleaned captions, training-only vocabulary, typo corrections, length statistics |
+| `colorization/` | example grayscale / colour pairs |
+
+## Milestone 2: colorization and captioning
+
+| Folder | What it is | Test result |
+|---|---|---|
+| `evaluation/colorization/` | **final colorization**, U-Net on fine-tuned EfficientNet-B0, with baselines and Zhang et al. | PSNR 24.57 dB, SSIM 0.935 |
+| `evaluation/caption/` | **main captioning result**, LSTM + attention, beam 3, with baselines and BLIP | CIDEr-D 0.712 |
+| `evaluation/caption_cider/` | **captioning improvement**, the same decoder after CIDEr-D self-critical training and consensus reranking | CIDEr-D 0.835 |
+| `m2_training/colorization_frozen/`, `m2_training/colorization_finetune/` | colorization training curves and histories | |
+| `m2_training/caption_lstm_attn/`, `m2_training/caption_lstm_attn_cider/` | captioning training curves, decoding comparisons | |
+| `m2_training/mlflow_export/` | MLflow export: every Milestone 2 run (table plus metric curves) | |
+
+Each test set was evaluated once, after every choice was made on validation.
