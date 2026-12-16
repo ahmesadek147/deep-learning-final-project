@@ -19,8 +19,8 @@ folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-D
 | `P5_efficientnet_b0/best_model.pth` | Milestone 1, P5 fine-tuned EfficientNet-B0 (also the encoder both Milestone 2 tasks build on) |
 | `M2_colorization/unet_effb0_finetune/best_model.pth` | Colorization U-Net with fine-tuned encoder (final model, evaluated on test) |
 | `M2_colorization/unet_effb0_frozen/best_model.pth` | Colorization U-Net with frozen encoder (compared on validation) |
-| `M2_captioning/lstm_attn_effb0/best_model.pth` | Captioning LSTM + attention decoder (final model, evaluated on test) |
-| `M2_captioning/lstm_attn_effb0_cider/best_model.pth` | Captioning CIDEr-D follow-up (same decoder after self-critical training, evaluated on test once) |
+| `M2_captioning/lstm_attn_effb0_cider/best_model.pth` | Captioning LSTM + attention decoder after CIDEr-D self-critical training (final model, evaluated on test) |
+| `M2_captioning/lstm_attn_effb0/best_model.pth` | Captioning LSTM + attention decoder, first run (evaluated on test; the final model improves on it) |
 
 ---
 
@@ -170,8 +170,8 @@ python -m src.cli train --task caption --config configs/caption.yaml \
   --run-name smoke --epochs 2 --max-train-samples 64 --max-val-samples 32
 ```
 
-**CIDEr-D follow-up (improvement on the main result above; `configs/caption_cider.yaml`, details in
-`docs/M2_CAPTION_CIDER.md`):** the same
+**Final captioning model: the CIDEr-D follow-up (improves on the first run above; `configs/caption_cider.yaml`,
+details in `docs/M2_CAPTION_CIDER.md`):** the same
 decoder and frozen features, but every training caption each epoch, checkpoints chosen by
 validation CIDEr-D, self-critical fine-tuning on a CIDEr-D reward, and decoding settings (beam,
 length penalty, n-gram blocking, optional consensus reranking) chosen on validation only.
@@ -181,8 +181,8 @@ Test results (5,794 images, each run evaluated once; `outputs/evaluation/caption
 
 | Method | BLEU-4 | ROUGE-L | CIDEr-D |
 |---|---:|---:|---:|
-| Original model, main result (`configs/caption.yaml`, beam 3) | 0.668 | 0.745 | 0.712 |
-| CIDEr-D follow-up, improvement (self-critical training + consensus reranking) | **0.687** | **0.756** | **0.835** |
+| **Final model: CIDEr-D follow-up** (self-critical training + consensus reranking) | **0.687** | **0.756** | **0.835** |
+| First run (`configs/caption.yaml`, beam 3), the starting point it improves on | 0.668 | 0.745 | 0.712 |
 | Nearest neighbour baseline (k = 10) | 0.665 | 0.741 | 0.777 |
 | Prior caption baseline | 0.606 | 0.713 | 0.329 |
 | BLIP base, zero-shot | 0.075 | 0.330 | 0.034 |
@@ -199,14 +199,22 @@ python -m src.cli evaluate --task caption --config configs/caption_cider.yaml --
 **Predict (generate and print a caption for one image):**
 
 ```bash
-# Beam search (beam size 3, default)
+# Final model (CIDEr-D follow-up), beam 5 as chosen on validation. Consensus reranking needs the
+# training-image features, so it runs in `evaluate` only; predict uses plain beam search.
+python -m src.cli predict --task caption \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth \
+  --vocab outputs/captions/vocab.json \
+  --beam-size 5
+
+# First run, beam search (beam size 3, default)
 python -m src.cli predict --task caption \
   --image path/to/bird.jpg \
   --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth \
   --vocab outputs/captions/vocab.json \
   --beam-size 3
 
-# Greedy decoding (beam size 1)
+# First run, greedy decoding (beam size 1)
 python -m src.cli predict --task caption \
   --image path/to/bird.jpg \
   --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth \
