@@ -101,9 +101,7 @@ outputs were present when checked.
 
 ### Risks and limitations
 
-- `requirements.txt` is unpinned and README says Python 3.12, while the verified
-  environment used Python 3.14 at `C:\Python314\python.exe`; exact package
-  versions and CUDA wheel selection are not captured in a lock file.
+- requirements.txt pins torch 2.9.1 and torchvision 0.24.1 and gives tested minimum versions for the rest; README asks for Python 3.12+ and records the verified Python 3.14 environment. There is no full lock file.
 - Hugging Face dataset access depends on network/cache state and the README does
   not document the dataset identifiers as a standalone data setup section.
 - The README's historical “no completed training metric is committed” wording
