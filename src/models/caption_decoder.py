@@ -104,12 +104,17 @@ class CaptionDecoder(nn.Module):
 
 
 def caption_loss(logits: torch.Tensor, captions: torch.Tensor, alphas: torch.Tensor | None = None,
-                 pad_id: int = 0, alpha_c: float = 1.0) -> torch.Tensor:
+                 pad_id: int = 0, alpha_c: float = 1.0, label_smoothing: float = 0.0) -> torch.Tensor:
     """Cross-entropy on the next word, ignoring <pad>, plus the doubly stochastic
     attention penalty of Xu et al.: over a caption each region should get about
-    one unit of attention in total, which spreads attention over the bird."""
+    one unit of attention in total, which spreads attention over the bird.
+
+    ``label_smoothing`` (e.g. 0.1) moves that share of each target's
+    probability onto the other words, so the decoder is less over-confident in
+    the most frequent template words ("this bird has ...")."""
     targets = captions[:, 1:]
-    loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1), ignore_index=pad_id)
+    loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1), ignore_index=pad_id,
+                           label_smoothing=float(label_smoothing))
     if alphas is not None and alpha_c > 0:
         mask = (targets != pad_id).unsqueeze(2).float()
         loss = loss + alpha_c * ((1.0 - (alphas * mask).sum(dim=1)) ** 2).mean()

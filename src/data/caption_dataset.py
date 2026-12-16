@@ -905,6 +905,24 @@ class CaptionDataset(Dataset):
             "split": row.get("split", self.split),
         }
 
+    def all_visuals(self) -> torch.Tensor:
+        """Every image's cached feature map stacked in dataset order, (N, C, H, W), in the cache's dtype.
+
+        Reads the split tensor directly when the cache is one ``<split>.pt``
+        file (float16 stays float16, so the whole split fits on a GPU), else
+        stacks the items one by one.
+        """
+        store = self._feature_store
+        if store is None:
+            raise ValueError("all_visuals() needs cached features (features_dir).")
+        if store._split_tensor is not None:
+            if store._index_to_pos is not None:
+                positions = [store._index_to_pos[int(row["index"])] for row in self.rows]
+            else:
+                positions = list(range(len(self.rows)))
+            return store._split_tensor[torch.tensor(positions, dtype=torch.long)]
+        return torch.stack([self._load_visual(i) for i in range(len(self))])
+
     def _pick_caption(self, captions: Sequence[str]) -> str:
         if not captions:
             return ""

@@ -1,0 +1,81 @@
+# Milestone 2, Task 2.2 follow-up: the same LSTM + attention decoder on the same frozen P5
+# EfficientNet-B0 features, trained and selected for CIDEr-D instead of BLEU-4.
+# The original run (configs/caption.yaml, lstm_attn_effb0) stays the main reported result.
+#   python -m src.cli train --task caption --config configs/caption_cider.yaml
+#   python -m src.cli train --task caption --config configs/caption_cider.yaml --resume   # after a disconnect
+#   python -m src.evaluate_caption --config configs/caption_cider.yaml --use-decoding-choice \
+#     --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth \
+#     --output-dir outputs/evaluation/caption_cider
+# What changed and why: docs/M2_CAPTION_CIDER.md
+seed: 42
+device: auto
+
+data:
+  image_size: 224
+  batch_size: 64
+  num_workers: 2
+  split_manifest: outputs/splits/cub_train_val_v2_seed42.json
+  captions_table: outputs/captions/clean_captions.json
+  vocab_path: outputs/captions/vocab.json
+  # Same feature cache as the original run (same frozen encoder, so the same numbers).
+  features_dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning/features
+  max_length: 27
+  min_word_freq: 5
+  eval_resize: squash
+  caption_sampling: all      # every (image, caption) pair each epoch: ~48k captions instead of 4.8k
+  max_train_samples: null
+  max_val_samples: null
+
+encoder:
+  name: p5_efficientnet_b0
+  checkpoint: /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth
+  freeze: true               # required by project brief section 6.2
+  imagenet: false
+
+model:                       # unchanged, so the comparison is about training and decoding only
+  decoder_type: lstm_attention
+  embed_dim: 256
+  attention_dim: 256
+  hidden_dim: 512
+  dropout: 0.3
+
+training:                    # stage 1: cross-entropy (teacher forcing)
+  epochs: 30
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  selection_metric: cider    # best_model.pth = best validation CIDEr-D, checked every epoch
+  selection_beam_size: 3     # ...decoded with beam 3, as the model is used at test time (1 = greedy)
+  patience: 8                # early stop after 8 epochs without a better validation CIDEr-D
+  lr_patience: 2             # halve the lr after 2 epochs without a better validation CIDEr-D
+  lr_factor: 0.5
+  label_smoothing: 0.1
+  alpha_c: 1.0
+  beam_size: 3               # greedy vs beam-3 comparison on validation at the end
+
+scst:                        # stage 2: self-critical sequence training on the CIDEr-D reward
+  enabled: true
+  epochs: 25
+  learning_rate: 0.00005
+  weight_decay: 0.0
+  batch_size: 32             # images per step; 5 sampled captions each
+  samples_per_image: 5
+  temperature: 1.0
+  grad_clip: 5.0
+  patience: 6                # stop after 6 epochs without a better validation CIDEr-D
+
+decoding_search:             # stage 3: decoding settings chosen on validation CIDEr-D only
+  enabled: true
+  metric: cider
+  beam_size: [1, 2, 3, 5]
+  length_penalty: [0.0, 0.5, 1.0]
+  no_repeat_ngram_size: [0, 3]
+
+checkpoint:
+  dir: /content/drive/MyDrive/CUB_Team_Models/M2_captioning
+  run_name: lstm_attn_effb0_cider   # new folder: the original lstm_attn_effb0 is not touched
+
+mlflow:
+  enabled: true
+  experiment_name: CUB_M2_Captioning
+  tracking_uri: sqlite:////content/drive/MyDrive/CUB_Team_Models/M2_captioning/mlflow.db
