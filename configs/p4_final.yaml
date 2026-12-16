@@ -1,4 +1,4 @@
-# P4 final scratch training: full train/validation split, longer schedule.
+# Not the submitted P4 model (that is configs/p4_mixup_260.yaml). Earlier delayed-pooling P4 schedule, kept for tests/test_p4_scoped.py.
 device: cuda
 model:
   name: delayed_pool_cnn
