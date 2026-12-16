@@ -309,7 +309,7 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 - **Ahmed Sadek (P1):** Project setup, training loop, MLflow, CLI
 - **Abdulrahman Mostafa (P2):** Dataset, metrics, benchmarking
 - **Ahmed Hesham (P3):** Captions, augmentation, Grad-CAM
-- **Marwan (P4):** CNN from scratch and Grid Search
+- **Marwan Wagih (P4):** CNN from scratch and Grid Search
 - **Ahmed Mostafa (P5):** Transfer learning and Random Search
 
 ### Milestone 2
@@ -317,4 +317,4 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 - **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
 - **Ahmed Sadek:** Captioning model: LSTM + attention decoder (`src/models/caption_decoder.py`), feature caching and training (`src/training/train_caption.py`), greedy/beam search inference (`src/caption_inference.py`), with tests (`tests/test_caption_model.py`) and design notes (`docs/M2_CAPTION_MODEL.md`)
-- **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`)
+- **Marwan Wagih:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`)
