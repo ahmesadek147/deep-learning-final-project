@@ -10,13 +10,26 @@ The system supports all three project tasks through one unified CLI (`python -m 
 - **Milestone 2 (Task 2.1):** Image Colorization (`--task colorization`)
 - **Milestone 2 (Task 2.2):** Image Captioning (`--task caption`)
 
+**Trained models.** The `.pth` checkpoints are too large for Git. They are in the shared Google Drive
+folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8):
+
+| Drive path | Model |
+|---|---|
+| `P4_scratch_cnn/best_model.pth` | Milestone 1, P4 residual CNN trained from scratch |
+| `P5_efficientnet_b0/best_model.pth` | Milestone 1, P5 fine-tuned EfficientNet-B0 (also the encoder both Milestone 2 tasks build on) |
+| `M2_colorization/unet_effb0_finetune/best_model.pth` | Colorization U-Net with fine-tuned encoder (final model, evaluated on test) |
+| `M2_colorization/unet_effb0_frozen/best_model.pth` | Colorization U-Net with frozen encoder (compared on validation) |
+| `M2_captioning/lstm_attn_effb0/best_model.pth` | Captioning LSTM + attention decoder (final model, evaluated on test) |
+| `M2_captioning/lstm_attn_effb0_cider/best_model.pth` | Captioning CIDEr-D follow-up (same decoder after self-critical training, evaluated on test once) |
+
 ---
 
 ## Requirements
 
 - Python 3.12+ (verified on Python 3.14, PyTorch 2.9.1+cu128, torchvision 0.24.1+cu128)
 - Git
-- PyTorch, torchvision, MLflow, Hugging Face `datasets`, `kornia`, `nltk`, `rouge-score`, `PyYAML`
+- PyTorch, torchvision, MLflow, Hugging Face `datasets`, `kornia`, `nltk`, `rouge-score`, `pycocoevalcap` (CIDEr-D), `PyYAML`
+  (full list with versions in `requirements.txt`)
 
 ## Setup
 
@@ -48,18 +61,22 @@ python -m pip install -r requirements.txt
 
 ### Fresh Google Colab + Shared Google Drive
 
-1. In Google Drive (**Shared with me**), right-click `CUB_Team_Models` -> **Organize -> Add shortcut -> My Drive**.
+1. Open the shared folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8).
+   In Google Drive (**Shared with me**), right-click `CUB_Team_Models` -> **Organize -> Add shortcut -> My Drive**,
+   so Colab finds it under `MyDrive`.
 2. In a fresh Colab notebook (GPU runtime), run:
 
 ```python
 from google.colab import drive
 drive.mount("/content/drive")
 !ls /content/drive/MyDrive/CUB_Team_Models
-# expected: M2_captioning  M2_colorization  P4_scratch_cnn  P5_efficientnet_b0
+# expected: M2_captioning  M2_colorization  M2_results  P4_scratch_cnn  P5_efficientnet_b0
 
 !git clone https://github.com/ahmesadek147/deep-learning-final-project.git
 %cd deep-learning-final-project
-!pip install -q -r requirements.txt
+# Colab already has PyTorch and torchvision, so install only the missing packages.
+# Don't run `pip install -r requirements.txt` here: it would replace Colab's PyTorch build.
+!pip install -q kornia nltk rouge-score pycocoevalcap mlflow datasets
 ```
 
 ---
@@ -115,9 +132,10 @@ python -m src.cli train --task colorization --config configs/colorization.yaml -
 **Predict (colorize one photo at its original resolution and save an output image):**
 
 ```bash
+# unet_effb0_finetune is the final model (chosen on validation, evaluated on test)
 python -m src.cli predict --task colorization \
   --image path/to/bird.jpg \
-  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_frozen/best_model.pth \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth \
   --output outputs/colorization/bird_colorized.png
 ```
 
@@ -143,7 +161,8 @@ python -m src.cli train --task caption --config configs/caption.yaml \
   --run-name smoke --epochs 2 --max-train-samples 64 --max-val-samples 32
 ```
 
-**CIDEr-D follow-up (`configs/caption_cider.yaml`, details in `docs/M2_CAPTION_CIDER.md`):** the same
+**CIDEr-D follow-up (improvement on the main result above; `configs/caption_cider.yaml`, details in
+`docs/M2_CAPTION_CIDER.md`):** the same
 decoder and frozen features, but every training caption each epoch, checkpoints chosen by
 validation CIDEr-D, self-critical fine-tuning on a CIDEr-D reward, and decoding settings (beam,
 length penalty, n-gram blocking, optional consensus reranking) chosen on validation only.
@@ -153,8 +172,8 @@ Test results (5,794 images, each run evaluated once; `outputs/evaluation/caption
 
 | Method | BLEU-4 | ROUGE-L | CIDEr-D |
 |---|---:|---:|---:|
-| CIDEr-D follow-up (self-critical training + consensus reranking) | **0.687** | **0.756** | **0.835** |
-| Original model (`configs/caption.yaml`, beam 3) | 0.668 | 0.745 | 0.712 |
+| Original model, main result (`configs/caption.yaml`, beam 3) | 0.668 | 0.745 | 0.712 |
+| CIDEr-D follow-up, improvement (self-critical training + consensus reranking) | **0.687** | **0.756** | **0.835** |
 | Nearest neighbour baseline (k = 10) | 0.665 | 0.741 | 0.777 |
 | Prior caption baseline | 0.606 | 0.713 | 0.329 |
 | BLIP base, zero-shot | 0.075 | 0.330 | 0.034 |
@@ -245,20 +264,76 @@ python -m pytest -q
 
 ## Milestone 1 — Image Classification (`--task classification`)
 
-Both classification experiment paths (`p4` scratch CNN and `p5` transfer learning) use
-`Multimodal-Fatima/CUB_train` (5,994 images), with `configs/experiment.yaml` holding shared
-settings under `common`. Validation metrics are accuracy, macro precision, macro recall, and
-macro F1.
+All classification runs use `Multimodal-Fatima/CUB_train` (5,994 images) with the duplicate-safe
+v2 split (`outputs/splits/cub_train_val_v2_seed42.json`: 4,794 train / 1,200 validation). Models
+are selected on validation macro F1; the official `CUB_test` split (5,794 images) was evaluated
+once per final model. Full results: `outputs/final_submission/milestone_1_report.md`.
+
+**Final models** (checkpoints in the Drive folder above):
+
+| Model | Test accuracy | Test macro F1 | Checkpoint |
+|---|---:|---:|---|
+| P4: residual CNN trained from scratch, Mixup/CutMix, epoch 221 of 260 (flip test-time augmentation) | 60.72% | 60.73% | `P4_scratch_cnn/best_model.pth` |
+| P5: ImageNet-pretrained EfficientNet-B0, fully fine-tuned | 74.63% | 74.28% | `P5_efficientnet_b0/best_model.pth` |
+
+**Train the final models:**
 
 ```bash
-# Part 4: complete grid search (8 configurations)
+# P4: the grid-selected residual CNN (depth 5, width 32), trained from scratch for 260 epochs
+# with Mixup/CutMix, label smoothing and warmup + cosine LR (writes outputs/p4_scoped/runs/p4_residual_mix260/)
+python -m src.training.p4_mixup --config configs/p4_mixup_260.yaml \
+  --output-root outputs/p4_scoped --run-id p4_residual_mix260
+# ... add --resume to continue after a Colab disconnect
+
+# P5: controlled transfer study (ResNet18 and EfficientNet-B0, frozen vs fine-tuned, one factor at a time)
+python -m src.training.transfer_study --config configs/p5_transfer_study.yaml
+# ... or only the final model's configuration
+python -m src.training.transfer_study --config configs/p5_transfer_study.yaml --only efficientnet_b0-finetune-lr1e-4
+```
+
+The final P5 checkpoint is `efficientnet_b0-finetune-lr1e-4` with a longer budget: set
+`common.training.epochs: 40` and `common.early_stopping.patience: 5` in
+`configs/p5_transfer_study.yaml` (the committed study uses 10 epochs and patience 3).
+
+**Evaluate on the official test split** (writes metrics, classification report, confusion matrix
+and Grad-CAM panels; use new output folders so the committed results are not overwritten):
+
+```bash
+python -m src.cli evaluate --part p5 --config configs/experiment.yaml \
+  --checkpoint-p5 /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth \
+  --output-dir outputs/evaluation/p5_rerun --gradcam-dir outputs/gradcam_p5_rerun
+
+python -m src.cli evaluate --part p4 --config configs/experiment.yaml \
+  --checkpoint-p4 /content/drive/MyDrive/CUB_Team_Models/P4_scratch_cnn/best_model.pth \
+  --output-dir outputs/evaluation/p4_rerun --gradcam-dir outputs/gradcam_p4_rerun
+```
+
+The committed P4 test result (`outputs/evaluation/p4_study_winner/`) averaged each image with its
+horizontal mirror (chosen on validation, see `docs/P4_GRID_DEPTH_WIDTH_RESULTS.md`); `src.cli
+evaluate` scores single images, so its P4 numbers come out slightly lower.
+
+**Predict one image** with the final model:
+
+```bash
+python -m src.cli predict --task classification \
+  --image path/to/bird.jpg \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/P5_efficientnet_b0/best_model.pth
+```
+
+**Hyperparameter searches** (report section 7). These ran first, on the earlier random split, and
+produced the Grid Search vs Random Search comparison:
+
+```bash
+# Part 4: grid search over the initial SimpleCNN (8 configurations)
 python -m src.cli search --part p4 --config configs/experiment.yaml
 
-# Part 5: reproducible random search (8 trials)
+# Part 5: seeded random search over ResNet18 (8 trials)
 python -m src.cli search --part p5 --config configs/experiment.yaml
 
-# Run P4 followed by P5 with the same common configuration
-python -m src.cli search --part both --config configs/experiment.yaml
+# P4 architecture comparison on the v2 split (SimpleCNN vs delayed pooling vs residual, 10 epochs)
+python -m src.training.p4_experiments architectures --config configs/p4_architecture.yaml
+# The residual depth x width grid (4 trials x 40 epochs) that chose depth 5, width 32:
+# configs/p4_residual_depth_width_40.yaml, results in docs/P4_GRID_DEPTH_WIDTH_RESULTS.md
 ```
 
 Direct smoke training runs:
@@ -268,28 +343,6 @@ python -m src.cli train --task classification --part p4 --epochs 1 --max-train-s
 python -m src.cli train --task classification --part p5 --epochs 1 --max-train-samples 16 --max-val-samples 8
 ```
 
-Single-image classification prediction:
-
-```bash
-python -m src.cli predict --task classification \
-  --image path/to/bird.jpg \
-  --checkpoint outputs/checkpoints/p5_random/<run-id>/best_model.pth
-```
-
-Final test evaluation on the untouched `CUB_test` split (this command reproduces the first
-baseline checkpoints; the final P4 and P5 models reported in
-`outputs/final_submission/milestone_1_report.md` are in the Drive folders `P4_scratch_cnn` and
-`P5_efficientnet_b0`):
-
-```bash
-python -m src.cli evaluate --part both --config configs/experiment.yaml \
-  --checkpoint-p4 outputs/checkpoints/p4_grid/grid-18850aea-trial-003/best_model.pth \
-  --checkpoint-p5 outputs/checkpoints/p5_random/random-618382b5-trial-005/best_model.pth
-```
-
-Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are written to
-`outputs/gradcam/`.
-
 ---
 
 ## Project Structure
@@ -298,30 +351,31 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 - `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`, `M2_CAPTION_MODEL.md`, `M2_CAPTION_CIDER.md`, `M2_FINAL_EVALUATION.md`)
 - `notebooks/`: Exploratory notebooks
 - `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
+- `src/caption_inference.py`: Caption decoding (greedy and beam search) used by prediction and evaluation
 - `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`)
-- `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
-- `src/training/`: Training pipelines (`train_colorization.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
+- `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `caption_decoder.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
+- `src/training/`: Training pipelines (`train_colorization.py`, `train_caption.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
 - `src/metrics_colorization.py`, `src/metrics_caption.py`, `src/evaluation.py`: Evaluation and metric functions
 - `src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/final_evaluation_protocol.py`: Milestone 2 final test evaluation with baselines (test used once)
 - `src/benchmarks/`: Open-source comparisons on our split and metrics (Zhang et al. colorization, zero-shot BLIP)
 - `src/visualization/`: Grad-CAM and EDA plotting helpers
 - `tests/`: Offline CPU unit and regression tests
-- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive (`CUB_Team_Models`)
+- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive ([`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8))
 
 ---
 
 ## Team Contributions
 
 ### Milestone 1
-- **P1:** Project setup, training loop, MLflow, CLI
-- **P2:** Dataset, metrics, benchmarking
-- **P3:** Captions, augmentation, Grad-CAM
-- **P4:** CNN from scratch and Grid Search
-- **P5:** Transfer learning and Random Search
+- **Ahmed Sadek (P1):** Project setup, training loop, MLflow, CLI
+- **Abdulrahman Mostafa (P2):** Dataset, metrics, benchmarking
+- **Ahmed Hesham (P3):** Captions, augmentation, Grad-CAM
+- **Marwan Wagih (P4):** CNN from scratch and Grid Search
+- **Ahmed Mostafa (P5):** Transfer learning and Random Search
 
 ### Milestone 2
 - **Abdulrahman Mostafa:** Shared encoder adapter (`src/models/encoder_adapter.py`) + colorization U-Net model and training (`src/models/colorization.py`, `src/training/train_colorization.py`)
 - **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
-- **Ahmed Sadek:** Captioning model (feature caching, LSTM + attention decoder, training, greedy/beam search inference)
-- **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; CIDEr-D captioning follow-up (`configs/caption_cider.yaml`, `src/training/scst.py`, `src/caption_decoding_search.py`, `src/caption_rerank.py`, `docs/M2_CAPTION_CIDER.md`)
+- **Ahmed Sadek:** Captioning model: LSTM + attention decoder (`src/models/caption_decoder.py`), feature caching and training (`src/training/train_caption.py`), greedy/beam search inference (`src/caption_inference.py`), with tests (`tests/test_caption_model.py`) and design notes (`docs/M2_CAPTION_MODEL.md`)
+- **Marwan Wagih:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`); CIDEr-D captioning follow-up (`configs/caption_cider.yaml`, `src/training/scst.py`, `src/caption_decoding_search.py`, `src/caption_rerank.py`, `docs/M2_CAPTION_CIDER.md`)
