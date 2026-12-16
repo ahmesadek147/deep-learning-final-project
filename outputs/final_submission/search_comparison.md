@@ -43,7 +43,7 @@ For P4, the additional 80 epochs took **105.58 minutes** and raised the best val
 
 For P5, **66.90%** is the winning macro-F1 from the eight-trial Random Search. **70.76%** comes from the separate controlled transfer study. The latter configuration used a different learning rate, so the two scores belong to distinct runs.
 
-**Model evidence:** [P4 continuation history and curves](../../docs/p4_trial04_continuation_120/) · [P5 controlled transfer study](p5_transfer_study_report.md)
+**Model evidence:** [Final P4 training history and curves](../p4_scoped/runs/p4_residual_mix260/) · [P5 controlled transfer study](p5_transfer_study_report.md)
 
 ## 3. Official test results by checkpoint
 
