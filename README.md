@@ -10,13 +10,25 @@ The system supports all three project tasks through one unified CLI (`python -m 
 - **Milestone 2 (Task 2.1):** Image Colorization (`--task colorization`)
 - **Milestone 2 (Task 2.2):** Image Captioning (`--task caption`)
 
+**Trained models.** The `.pth` checkpoints are too large for Git. They are in the shared Google Drive
+folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8):
+
+| Drive path | Model |
+|---|---|
+| `P4_scratch_cnn/best_model.pth` | Milestone 1, P4 residual CNN trained from scratch |
+| `P5_efficientnet_b0/best_model.pth` | Milestone 1, P5 fine-tuned EfficientNet-B0 (also the encoder both Milestone 2 tasks build on) |
+| `M2_colorization/unet_effb0_finetune/best_model.pth` | Colorization U-Net with fine-tuned encoder (final model, evaluated on test) |
+| `M2_colorization/unet_effb0_frozen/best_model.pth` | Colorization U-Net with frozen encoder (compared on validation) |
+| `M2_captioning/lstm_attn_effb0/best_model.pth` | Captioning LSTM + attention decoder (final model, evaluated on test) |
+
 ---
 
 ## Requirements
 
 - Python 3.12+ (verified on Python 3.14, PyTorch 2.9.1+cu128, torchvision 0.24.1+cu128)
 - Git
-- PyTorch, torchvision, MLflow, Hugging Face `datasets`, `kornia`, `nltk`, `rouge-score`, `PyYAML`
+- PyTorch, torchvision, MLflow, Hugging Face `datasets`, `kornia`, `nltk`, `rouge-score`, `pycocoevalcap` (CIDEr-D), `PyYAML`
+  (full list with versions in `requirements.txt`)
 
 ## Setup
 
@@ -48,18 +60,22 @@ python -m pip install -r requirements.txt
 
 ### Fresh Google Colab + Shared Google Drive
 
-1. In Google Drive (**Shared with me**), right-click `CUB_Team_Models` -> **Organize -> Add shortcut -> My Drive**.
+1. Open the shared folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8).
+   In Google Drive (**Shared with me**), right-click `CUB_Team_Models` -> **Organize -> Add shortcut -> My Drive**,
+   so Colab finds it under `MyDrive`.
 2. In a fresh Colab notebook (GPU runtime), run:
 
 ```python
 from google.colab import drive
 drive.mount("/content/drive")
 !ls /content/drive/MyDrive/CUB_Team_Models
-# expected: M2_captioning  M2_colorization  P4_scratch_cnn  P5_efficientnet_b0
+# expected: M2_captioning  M2_colorization  M2_results  P4_scratch_cnn  P5_efficientnet_b0
 
 !git clone https://github.com/ahmesadek147/deep-learning-final-project.git
 %cd deep-learning-final-project
-!pip install -q -r requirements.txt
+# Colab already has PyTorch and torchvision, so install only the missing packages.
+# Don't run `pip install -r requirements.txt` here: it would replace Colab's PyTorch build.
+!pip install -q kornia nltk rouge-score pycocoevalcap mlflow datasets
 ```
 
 ---
@@ -115,9 +131,10 @@ python -m src.cli train --task colorization --config configs/colorization.yaml -
 **Predict (colorize one photo at its original resolution and save an output image):**
 
 ```bash
+# unet_effb0_finetune is the final model (chosen on validation, evaluated on test)
 python -m src.cli predict --task colorization \
   --image path/to/bird.jpg \
-  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_frozen/best_model.pth \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_colorization/unet_effb0_finetune/best_model.pth \
   --output outputs/colorization/bird_colorized.png
 ```
 
@@ -273,30 +290,31 @@ Metrics and reports are written to `outputs/evaluation/`; Grad-CAM panels are wr
 - `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`, `M2_CAPTION_MODEL.md`, `M2_FINAL_EVALUATION.md`)
 - `notebooks/`: Exploratory notebooks
 - `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
+- `src/caption_inference.py`: Caption decoding (greedy and beam search) used by prediction and evaluation
 - `src/data/`: Dataset handling (`captions.py`, `caption_dataset.py`, `colorization.py`, `augmentation.py`, `splits.py`)
-- `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
-- `src/training/`: Training pipelines (`train_colorization.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
+- `src/models/`: Encoders and task models (`encoder_adapter.py`, `colorization.py`, `caption_decoder.py`, `simple_cnn.py`, `p4_variants.py`, `transfer_learning.py`)
+- `src/training/`: Training pipelines (`train_colorization.py`, `train_caption.py`, `run_training.py`, `trainer.py`, `search.py`, `transfer_study.py`)
 - `src/metrics_colorization.py`, `src/metrics_caption.py`, `src/evaluation.py`: Evaluation and metric functions
 - `src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/final_evaluation_protocol.py`: Milestone 2 final test evaluation with baselines (test used once)
 - `src/benchmarks/`: Open-source comparisons on our split and metrics (Zhang et al. colorization, zero-shot BLIP)
 - `src/visualization/`: Grad-CAM and EDA plotting helpers
 - `tests/`: Offline CPU unit and regression tests
-- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive (`CUB_Team_Models`)
+- `outputs/`: Committed evidence (splits, EDA, caption tables & vocab, colorization examples, evaluation results, reports); heavy `.pth` checkpoints live on Google Drive ([`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-DVe_K3K2UNUUcd1l5Wt8))
 
 ---
 
 ## Team Contributions
 
 ### Milestone 1
-- **P1:** Project setup, training loop, MLflow, CLI
-- **P2:** Dataset, metrics, benchmarking
-- **P3:** Captions, augmentation, Grad-CAM
-- **P4:** CNN from scratch and Grid Search
-- **P5:** Transfer learning and Random Search
+- **Ahmed Sadek (P1):** Project setup, training loop, MLflow, CLI
+- **Abdulrahman Mostafa (P2):** Dataset, metrics, benchmarking
+- **Ahmed Hesham (P3):** Captions, augmentation, Grad-CAM
+- **Marwan (P4):** CNN from scratch and Grid Search
+- **Ahmed Mostafa (P5):** Transfer learning and Random Search
 
 ### Milestone 2
 - **Abdulrahman Mostafa:** Shared encoder adapter (`src/models/encoder_adapter.py`) + colorization U-Net model and training (`src/models/colorization.py`, `src/training/train_colorization.py`)
 - **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
-- **Ahmed Sadek:** Captioning model (feature caching, LSTM + attention decoder, training, greedy/beam search inference)
-- **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests
+- **Ahmed Sadek:** Captioning model: LSTM + attention decoder (`src/models/caption_decoder.py`), feature caching and training (`src/training/train_caption.py`), greedy/beam search inference (`src/caption_inference.py`), with tests (`tests/test_caption_model.py`) and design notes (`docs/M2_CAPTION_MODEL.md`)
+- **Marwan:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`)
