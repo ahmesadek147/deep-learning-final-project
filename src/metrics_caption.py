@@ -21,13 +21,15 @@ docs/M2_METRICS.md for how to read them.
 """
 from __future__ import annotations
 
+import math
+from collections import defaultdict
 from typing import Sequence, Union
 
 from nltk.translate.bleu_score import SmoothingFunction, corpus_bleu
 
 from src.data.captions import clean_caption
 
-__all__ = ["tokenize_caption", "bleu", "rouge_l", "cider", "caption_metrics"]
+__all__ = ["tokenize_caption", "bleu", "rouge_l", "cider", "caption_metrics", "CiderD"]
 
 Caption = Union[str, Sequence[str]]
 _BLEU_WEIGHTS = {
@@ -118,3 +120,82 @@ def cider(hyps: Sequence[Caption], refs: Sequence[Sequence[Caption]], reduction:
 def caption_metrics(hyps: Sequence[Caption], refs: Sequence[Sequence[Caption]]) -> dict[str, float]:
     """BLEU-1..4, ROUGE-L and CIDEr-D in one dict, ready for MLflow or metrics.json."""
     return {**bleu(hyps, refs), "rouge_l": rouge_l(hyps, refs), "cider": cider(hyps, refs)}
+
+
+# --------------------------------------------------------------------------
+# Fast CIDEr-D against a fixed corpus (rewards for self-critical training)
+# --------------------------------------------------------------------------
+def _ngram_counts(words: Sequence[str], n: int = 4) -> dict[tuple, int]:
+    counts: dict[tuple, int] = defaultdict(int)
+    for k in range(1, n + 1):
+        for i in range(len(words) - k + 1):
+            counts[tuple(words[i:i + k])] += 1
+    return counts
+
+
+class CiderD:
+    """CIDEr-D of one caption against the references of one image of a fixed corpus.
+
+    Same formula as ``cider`` above (pycocoevalcap: TF-IDF vectors of 1- to
+    4-grams, clipped counts, Gaussian length penalty with sigma 6, x10), with
+    two differences that make it usable as a training reward:
+
+    - the document frequencies come once from ``refs`` (the training
+      references, as in Rennie et al. 2017, "Self-critical sequence training"),
+      not from the set being scored;
+    - the reference vectors are built once, so scoring a sampled caption costs
+      a few dictionary look-ups.
+
+    ``CiderD(refs).score(hyp, i)`` equals pycocoevalcap's per-image score when
+    the scored set is ``refs`` itself (tested).
+    """
+
+    def __init__(self, refs: Sequence[Sequence[Caption]], n: int = 4, sigma: float = 6.0):
+        if not refs or any(len(r) == 0 for r in refs):
+            raise ValueError("CiderD needs at least one reference caption for every image.")
+        self.n, self.sigma = n, sigma
+        ref_counts = [[_ngram_counts(tokenize_caption(r), n) for r in image_refs] for image_refs in refs]
+        document_frequency: dict[tuple, float] = defaultdict(float)
+        for image in ref_counts:
+            for ngram in {gram for counts in image for gram in counts}:
+                document_frequency[ngram] += 1.0
+        self.log_df = {gram: math.log(max(1.0, df)) for gram, df in document_frequency.items()}
+        self.ref_len = math.log(float(len(ref_counts)))
+        self.ref_vectors = [[self._vector(counts) for counts in image] for image in ref_counts]
+
+    def __len__(self) -> int:
+        return len(self.ref_vectors)
+
+    def _vector(self, counts: dict[tuple, int]) -> tuple[list[dict], list[float], int]:
+        vec: list[dict] = [{} for _ in range(self.n)]
+        norm = [0.0] * self.n
+        length = 0
+        for ngram, term_freq in counts.items():
+            k = len(ngram) - 1
+            weight = float(term_freq) * (self.ref_len - self.log_df.get(ngram, 0.0))
+            vec[k][ngram] = weight
+            norm[k] += weight * weight
+            if k == 1:  # pycocoevalcap counts the length in bigrams; kept identical
+                length += term_freq
+        return vec, [math.sqrt(x) for x in norm], length
+
+    def score(self, hyp: Caption, image: int) -> float:
+        """CIDEr-D (x10 scale) of ``hyp`` against the references of corpus image ``image``."""
+        vec, norm, length = self._vector(_ngram_counts(tokenize_caption(hyp), self.n))
+        refs = self.ref_vectors[image]
+        total = 0.0
+        for vec_ref, norm_ref, length_ref in refs:
+            penalty = math.exp(-((length - length_ref) ** 2) / (2 * self.sigma ** 2))
+            for k in range(self.n):
+                ref_k, value = vec_ref[k], 0.0
+                for ngram, weight in vec[k].items():
+                    ref_weight = ref_k.get(ngram)
+                    if ref_weight is not None:
+                        value += min(weight, ref_weight) * ref_weight
+                if norm[k] != 0 and norm_ref[k] != 0:
+                    value /= norm[k] * norm_ref[k]
+                total += value * penalty
+        return total / self.n / len(refs) * 10.0
+
+    def scores(self, hyps: Sequence[Caption], images: Sequence[int]) -> list[float]:
+        return [self.score(hyp, image) for hyp, image in zip(hyps, images)]

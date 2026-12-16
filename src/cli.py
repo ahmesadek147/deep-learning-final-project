@@ -134,8 +134,13 @@ def run_m2_evaluation(task: str, args: argparse.Namespace) -> dict:
 
     if args.features_dir is not None:
         config.setdefault("data", {})["features_dir"] = args.features_dir
-    beam_size = args.beam_size_override if args.beam_size_override is not None else 3
-    return evaluate_caption(config, beam_size=beam_size, vocab_path=args.vocab_override, **common)
+    from src.evaluate_caption import decoding_arguments
+
+    def refuse(message: str):
+        raise ValueError(message)
+
+    args.beam_size = args.beam_size_override
+    return evaluate_caption(config, vocab_path=args.vocab_override, **decoding_arguments(args, refuse), **common)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -192,6 +197,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Maximum caption token length (including <start> and <end>).",
     )
+    parser.add_argument("--length-penalty", type=float, default=None,
+                        help="Caption beam-search length penalty for evaluate (default 0.7).")
+    parser.add_argument("--no-repeat-ngram", type=int, default=None,
+                        help="Caption n-gram blocking size for evaluate (default 0 = off).")
+    parser.add_argument("--use-decoding-choice", action="store_true",
+                        help="Caption evaluate: beam size, length penalty and n-gram blocking from "
+                             "decoding_choice.json next to the checkpoint (chosen on validation).")
     parser.add_argument(
         "--resume",
         action="store_true",

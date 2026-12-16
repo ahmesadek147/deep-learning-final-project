@@ -1,0 +1,202 @@
+{
+  "task": "caption",
+  "evaluated_at": "2026-12-15T23:42:18+00:00",
+  "split": "Multimodal-Fatima/CUB_test (official test split, used once)",
+  "n_images": 5794,
+  "beam_size": 5,
+  "length_penalty": 1.0,
+  "no_repeat_ngram_size": 0,
+  "decoding_settings_source": "rerank_choice.json (chosen on validation)",
+  "consensus_rerank": {
+    "beam_size": 5,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "k": 20,
+    "weight": 2.0
+  },
+  "training_stage": "self_critical",
+  "max_length": 27,
+  "checkpoint": {
+    "path": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth",
+    "sha256": "c3f34e98ae8a691384e5b3162942f870b72dc8d98e465867c98d2b8b14be47e7",
+    "epoch": 14,
+    "validation_scores_at_selection": {
+      "bleu1": 0.9212494805374706,
+      "bleu2": 0.8480308826883712,
+      "bleu3": 0.772079030356266,
+      "bleu4": 0.6981041762057449,
+      "rouge_l": 0.7655015250027272,
+      "cider": 0.836795090098109
+    }
+  },
+  "encoder_check": [
+    "train: encoder fingerprint not stored, could not verify the encoder",
+    "validation: encoder fingerprint not stored, could not verify the encoder",
+    "test: encoder fingerprint matches the training encoder"
+  ],
+  "references": "cleaned table (outputs/captions/clean_captions.json), all captions of each image",
+  "methods": {
+    "model_rerank": {
+      "kind": "ours (LSTM + attention, p5_efficientnet_b0 encoder, frozen, self-critical CIDEr-D fine-tuning) + consensus reranking with the 20 nearest training images",
+      "bleu1": 0.9168457856876737,
+      "bleu2": 0.8401967417584432,
+      "bleu3": 0.7619838614211769,
+      "bleu4": 0.6866103020453859,
+      "rouge_l": 0.7559453160714065,
+      "cider": 0.8350818957789339
+    },
+    "nearest_neighbour_k10": {
+      "kind": "baseline: Devlin et al. 2015, k chosen on val",
+      "bleu1": 0.9205206629205491,
+      "bleu2": 0.836667795514105,
+      "bleu3": 0.7493720590086941,
+      "bleu4": 0.6653790715596137,
+      "rouge_l": 0.7410982309264571,
+      "cider": 0.7770678045099655
+    },
+    "prior_caption": {
+      "kind": "baseline: one typical training caption for every image",
+      "bleu1": 0.898745829018525,
+      "bleu2": 0.7972436861329137,
+      "bleu3": 0.7000126574068573,
+      "bleu4": 0.6056310259390079,
+      "rouge_l": 0.7134417364538161,
+      "cider": 0.3292834735287544
+    }
+  },
+  "nearest_neighbour_k_selection_on_validation_bleu4": {
+    "1": 0.4657092000218467,
+    "3": 0.6002917422599211,
+    "5": 0.6518914998540662,
+    "10": 0.6817149682671292
+  },
+  "prior_caption_text": "this bird has wings that are black and has a white belly",
+  "paired_comparisons": {
+    "model_rerank_minus_nearest_neighbour_k10": {
+      "sentence_bleu4": {
+        "mean_difference": 0.023535549922632428,
+        "ci95": [
+          0.018418268526961847,
+          0.028609032730927398
+        ],
+        "a_better_fraction": 0.2616499827407663,
+        "n_images": 5794
+      },
+      "rouge_l": {
+        "mean_difference": 0.014847085144949392,
+        "ci95": [
+          0.01159679404323183,
+          0.01800692810037508
+        ],
+        "a_better_fraction": 0.23869520193303417,
+        "n_images": 5794
+      },
+      "cider": {
+        "mean_difference": 0.05801409126896849,
+        "ci95": [
+          0.048485778727960366,
+          0.06765670924552845
+        ],
+        "a_better_fraction": 0.30134622022782187,
+        "n_images": 5794
+      }
+    },
+    "model_rerank_minus_prior_caption": {
+      "sentence_bleu4": {
+        "mean_difference": 0.0761298350813795,
+        "ci95": [
+          0.07218989913836567,
+          0.08028118677237457
+        ],
+        "a_better_fraction": 0.6152916810493614,
+        "n_images": 5794
+      },
+      "rouge_l": {
+        "mean_difference": 0.04250357961759043,
+        "ci95": [
+          0.04031697067436279,
+          0.04472168082425027
+        ],
+        "a_better_fraction": 0.5567828788401795,
+        "n_images": 5794
+      },
+      "cider": {
+        "mean_difference": 0.5057984222501795,
+        "ci95": [
+          0.4912716157428494,
+          0.5197080005570819
+        ],
+        "a_better_fraction": 0.7913358646876079,
+        "n_images": 5794
+      }
+    }
+  },
+  "paired_note": "per-image sentence BLEU-4 / ROUGE-L; corpus BLEU in 'methods' is the headline number",
+  "diversity": {
+    "model_rerank": {
+      "distinct_caption_fraction": 0.02347255781843286,
+      "most_common_caption": "this bird has wings that are brown and has a white belly",
+      "most_common_caption_fraction": 0.22419744563341387,
+      "distinct_words": 35,
+      "mean_length_words": 12.044528822920263,
+      "copied_from_training_fraction": 0.9734207801173628
+    },
+    "nearest_neighbour_k10": {
+      "distinct_caption_fraction": 0.06627545736969279,
+      "most_common_caption": "this bird has wings that are brown and has a white belly",
+      "most_common_caption_fraction": 0.18553676216775974,
+      "distinct_words": 79,
+      "mean_length_words": 12.132378322402486,
+      "copied_from_training_fraction": 1.0
+    },
+    "prior_caption": {
+      "distinct_caption_fraction": 0.00017259233690024162,
+      "most_common_caption": "this bird has wings that are black and has a white belly",
+      "most_common_caption_fraction": 1.0,
+      "distinct_words": 11,
+      "mean_length_words": 12.0,
+      "copied_from_training_fraction": 1.0
+    },
+    "human_reference_1": {
+      "distinct_caption_fraction": 0.9917155678287884,
+      "most_common_caption": "this bird is completely black",
+      "most_common_caption_fraction": 0.0006903693476009665,
+      "distinct_words": 1638,
+      "mean_length_words": 16.167932343803937,
+      "copied_from_training_fraction": 0.01725923369002416
+    }
+  },
+  "raw_reference_check": {
+    "model_rerank": {
+      "bleu1": 0.9168171266443126,
+      "bleu2": 0.8401580312623106,
+      "bleu3": 0.7619326015542194,
+      "bleu4": 0.68654305647255,
+      "rouge_l": 0.7559199659706412,
+      "cider": 0.8837558512188446
+    },
+    "nearest_neighbour_k10": {
+      "bleu1": 0.9205064371576925,
+      "bleu2": 0.8366528018391962,
+      "bleu3": 0.7493489503794635,
+      "bleu4": 0.6653434340765909,
+      "rouge_l": 0.7410838482317155,
+      "cider": 0.8175169089033953
+    },
+    "prior_caption": {
+      "bleu1": 0.8987170636290416,
+      "bleu2": 0.7972486150357402,
+      "bleu3": 0.7000304668623574,
+      "bleu4": 0.6056425820777332,
+      "rouge_l": 0.7134386097810462,
+      "cider": 0.35581307499081016
+    }
+  },
+  "output_dir": "outputs/evaluation/caption_cider",
+  "files": {
+    "captions": "outputs/evaluation/caption_cider/captions.csv",
+    "good": "outputs/evaluation/caption_cider/caption_examples_good.png",
+    "bad": "outputs/evaluation/caption_cider/caption_examples_bad.png",
+    "attention": "outputs/evaluation/caption_cider/attention_example.png"
+  }
+}

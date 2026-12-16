@@ -5,6 +5,10 @@
     # once: evaluate the validation-selected checkpoint with beam size 3
     python -m src.cli evaluate --task caption --config configs/caption.yaml --beam-size 3 \
         --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0/best_model.pth
+    # CIDEr-D follow-up: decoding settings chosen on validation, separate output folder
+    python -m src.evaluate_caption --config configs/caption_cider.yaml --use-decoding-choice \
+        --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth \
+        --output-dir outputs/evaluation/caption_cider
 
 What it does, in order:
 
@@ -348,12 +352,19 @@ def _load_hf(split: str):
 def evaluate_caption(config: dict, checkpoint: str | Path, output_dir: str | Path = DEFAULT_OUTPUT_DIR,
                      device: str = "auto", beam_size: int = 3, force: bool = False,
                      max_samples: int | None = None, split: str = "test", nn_k_values=NN_K_VALUES,
-                     n_examples: int = 4, hf_dataset=None, vocab_path: str | Path | None = None) -> dict:
+                     n_examples: int = 4, hf_dataset=None, vocab_path: str | Path | None = None,
+                     length_penalty: float = 0.7, no_repeat_ngram_size: int = 0,
+                     decoding_source: str = "fixed", rerank: dict | None = None) -> dict:
     """Evaluate one validation-selected caption checkpoint on the official test split, once.
 
     ``split="val"`` runs the same pipeline on validation into ``<output_dir>_val_smoke``
     to check the code without spending the test run. ``hf_dataset`` (raw CUB
     images and captions of that split) is loaded automatically when omitted.
+    ``length_penalty`` and ``no_repeat_ngram_size`` are the beam-search length
+    normalisation and n-gram blocking (defaults: the original 0.7 and off).
+    ``rerank`` (from ``rerank_choice.json``, chosen on validation) switches on
+    consensus reranking of the beam candidates with the nearest TRAINING
+    images' captions (``src.caption_rerank``).
     """
     from src.caption_inference import load_caption_decoder
     from src.training.train_caption import generate_for_dataset
@@ -376,8 +387,20 @@ def evaluate_caption(config: dict, checkpoint: str | Path, output_dir: str | Pat
     eval_ds = cached_split(config, split_name, vocab, max_samples=max_samples)
     encoder_notes = check_same_encoder(meta, train_ds, val_ds, eval_ds)
 
-    print(f"Captioning {len(eval_ds)} {split_name} images with beam size {beam_size} ...")
-    model_hyps = generate_for_dataset(decoder, eval_ds, vocab, target, beam_size=beam_size, max_length=max_length)
+    if rerank:
+        from src.caption_rerank import ConsensusReranker, pooled, rerank_captions
+
+        print(f"Captioning {len(eval_ds)} {split_name} images with consensus reranking {rerank} ...")
+        beam_size, length_penalty = int(rerank["beam_size"]), float(rerank["length_penalty"])
+        no_repeat_ngram_size = int(rerank.get("no_repeat_ngram_size", 0))
+        reranker = ConsensusReranker(pooled(train_ds.all_visuals()), train_ds.all_references())
+        model_hyps = rerank_captions(decoder, eval_ds.all_visuals().to(target), vocab, reranker, rerank, max_length)
+    else:
+        print(f"Captioning {len(eval_ds)} {split_name} images with beam size {beam_size}, length penalty "
+              f"{length_penalty}, n-gram blocking {no_repeat_ngram_size} ...")
+        model_hyps = generate_for_dataset(decoder, eval_ds, vocab, target, beam_size=beam_size,
+                                          max_length=max_length, length_penalty=length_penalty,
+                                          no_repeat_ngram_size=no_repeat_ngram_size)
 
     print("Nearest-neighbour baseline: choosing k on validation ...")
     train_captions = train_ds.all_references()
@@ -388,10 +411,14 @@ def evaluate_caption(config: dict, checkpoint: str | Path, output_dir: str | Pat
     nn_hyps = neighbour.caption(pooled_features(eval_ds), best_k)
     prior = prior_caption(train_captions, consensus)
 
-    model_name = f"model_beam{beam_size}" if beam_size > 1 else "model_greedy"
+    model_name = "model_rerank" if rerank else (f"model_beam{beam_size}" if beam_size > 1 else "model_greedy")
     captions = {model_name: model_hyps, f"nearest_neighbour_k{best_k}": nn_hyps,
                 "prior_caption": [prior] * len(eval_ds)}
-    kinds = {model_name: f"ours (LSTM + attention, {meta['encoder_name']} encoder, frozen)",
+    stage = meta.get("training_stage", "cross_entropy")
+    kinds = {model_name: f"ours (LSTM + attention, {meta['encoder_name']} encoder, frozen"
+                         + (", self-critical CIDEr-D fine-tuning)" if stage == "self_critical" else ")")
+                         + (f" + consensus reranking with the {rerank['k']} nearest training images"
+                            if rerank else ""),
              f"nearest_neighbour_k{best_k}": "baseline: Devlin et al. 2015, k chosen on val",
              "prior_caption": "baseline: one typical training caption for every image"}
     references = eval_ds.all_references()
@@ -432,6 +459,11 @@ def evaluate_caption(config: dict, checkpoint: str | Path, output_dir: str | Pat
                   else "validation (pipeline check only, not a reported result)"),
         "n_images": len(eval_ds),
         "beam_size": beam_size,
+        "length_penalty": length_penalty,
+        "no_repeat_ngram_size": no_repeat_ngram_size,
+        "decoding_settings_source": decoding_source,
+        "consensus_rerank": rerank or None,
+        "training_stage": stage,
         "max_length": max_length,
         "checkpoint": describe_checkpoint(checkpoint, {"epoch": meta.get("epoch"), "scores": meta.get("scores")}),
         "encoder_check": encoder_notes,
@@ -469,16 +501,46 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=Path("configs/caption.yaml"))
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
-    parser.add_argument("--beam-size", type=int, default=3)
+    parser.add_argument("--beam-size", type=int, default=None, help="Beam width (default 3).")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--split", choices=["test", "val"], default="test",
                         help="'val' checks the pipeline without using the test set.")
     parser.add_argument("--max-samples", type=int, help="Debug only: score the first N images.")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing result (crash re-runs only).")
+    parser.add_argument("--length-penalty", type=float, default=None, help="Beam length penalty (default 0.7).")
+    parser.add_argument("--no-repeat-ngram", type=int, default=None, help="n-gram blocking size (default 0 = off).")
+    parser.add_argument("--use-decoding-choice", action="store_true",
+                        help="Take beam size, length penalty and n-gram blocking from decoding_choice.json next to "
+                             "the checkpoint (chosen on validation by src.caption_decoding_search).")
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text(encoding="utf-8")) or {}
-    evaluate_caption(config, args.checkpoint, args.output_dir, args.device, args.beam_size, args.force,
-                     args.max_samples, split=args.split)
+    evaluate_caption(config, args.checkpoint, args.output_dir, device=args.device, force=args.force,
+                     max_samples=args.max_samples, split=args.split, **decoding_arguments(args, parser.error))
+
+
+def decoding_arguments(args: argparse.Namespace, error) -> dict:
+    """Beam size, length penalty, n-gram blocking (and where they came from) from the command line."""
+    beam = getattr(args, "beam_size", None)
+    penalty, ngram, source, rerank = 0.7, 0, "fixed", None
+    if getattr(args, "use_decoding_choice", False):
+        from src.caption_inference import load_decoding_choice
+
+        choice = load_decoding_choice(args.checkpoint)
+        if not choice:
+            error(f"No decoding_choice.json next to {args.checkpoint}; run src.caption_decoding_search first.")
+        beam, penalty, ngram = choice["beam_size"], choice["length_penalty"], choice["no_repeat_ngram_size"]
+        source = "decoding_choice.json (chosen on validation)"
+        from src.caption_rerank import load_rerank_choice
+
+        rerank = load_rerank_choice(args.checkpoint) or None
+        if rerank:
+            source = "rerank_choice.json (chosen on validation)"
+    if getattr(args, "length_penalty", None) is not None:
+        penalty, source = args.length_penalty, "command line"
+    if getattr(args, "no_repeat_ngram", None) is not None:
+        ngram, source = args.no_repeat_ngram, "command line"
+    return {"beam_size": int(beam if beam is not None else 3), "length_penalty": float(penalty),
+            "no_repeat_ngram_size": int(ngram), "decoding_source": source, "rerank": rerank}
 
 
 if __name__ == "__main__":

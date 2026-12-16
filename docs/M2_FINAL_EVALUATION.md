@@ -131,6 +131,39 @@ validation CIDEr-D instead of BLEU-4, reduce the beam's preference for short gen
 (higher length penalty or diverse beam search), and add a penalty on repeated captions or
 scheduled sampling, then re-evaluate on validation before any new test run.
 
+### Captioning follow-up: training and selecting for CIDEr-D (test run once on 2026-12-16)
+
+The fixes listed above were tried as a separate experiment (`configs/caption_cider.yaml`,
+`docs/M2_CAPTION_CIDER.md`). The decoder architecture, frozen encoder features, splits and
+vocabulary are the same. Every choice was made on validation, and the result was written to its own
+folder, `outputs/evaluation/caption_cider/` (training evidence in
+`outputs/m2_training/caption_lstm_attn_cider/`), so the run above stays untouched. The experiment
+was planned after the result above was known, but nothing was tuned on test.
+
+What changed: every training caption each epoch (instead of one per image), label smoothing 0.1,
+checkpoint and early stopping on validation CIDEr-D, self-critical sequence training on a CIDEr-D
+reward (Rennie et al. 2017), decoding settings chosen on validation CIDEr-D, and consensus
+reranking of the beam candidates with the captions of the 20 nearest training images (Devlin et
+al. 2015), kept because it beat plain decoding on validation.
+
+| Method | BLEU-4 | ROUGE-L | CIDEr-D | Distinct captions |
+|---|---:|---:|---:|---:|
+| **Follow-up (CIDEr-D selection + SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
+| Original model (BLEU-4 selection, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
+| Nearest neighbour (k = 10) | 0.665 | 0.741 | 0.777 | 6.6% |
+| Prior caption | 0.606 | 0.713 | 0.329 | 0.0% |
+
+- CIDEr-D rises by +0.123 (0.712 → 0.835), and the model now beats nearest-neighbour retrieval on
+  all three paired comparisons: CIDEr-D +0.058 (95% CI +0.048 to +0.068), sentence BLEU-4 +0.024
+  (+0.018 to +0.029), ROUGE-L +0.015 (+0.012 to +0.018). Before, it lost on CIDEr-D (−0.065).
+  Paired against the original model on the same images: CIDEr-D +0.123 (+0.113 to +0.133),
+  sentence BLEU-4 +0.020 (+0.016 to +0.024), ROUGE-L +0.011 (+0.009 to +0.014).
+- Validation CIDEr-D: 0.786 after cross-entropy, 0.837 after self-critical training, 0.845 after
+  reranking. Test: 0.835.
+- Diversity barely moved (2.3% distinct captions, 35 words, 97% copied from training): the model
+  now picks the right template and attribute words for more birds, but it still writes CUB
+  template sentences.
+
 ### Open-source comparison (same test images, same metric code)
 
 | Colorization method | PSNR (dB) ↑ | MAE ↓ | SSIM ↑ |
@@ -149,8 +182,9 @@ vivid ones, so the figures should be judged alongside the numbers.
 
 | Captioning method | BLEU-4 ↑ | ROUGE-L ↑ | CIDEr-D ↑ | Distinct captions |
 |---|---:|---:|---:|---:|
-| **Ours (LSTM + attention, beam 3)** | **0.668** | **0.745** | 0.712 | 1.9% |
-| Nearest neighbour (k = 10) | 0.665 | 0.741 | **0.777** | 6.6% |
+| **Ours, CIDEr-D follow-up (SCST + consensus reranking)** | **0.687** | **0.756** | **0.835** | 2.3% |
+| Ours (LSTM + attention, beam 3) | 0.668 | 0.745 | 0.712 | 1.9% |
+| Nearest neighbour (k = 10) | 0.665 | 0.741 | 0.777 | 6.6% |
 | BLIP base, zero-shot | 0.075 | 0.330 | 0.034 | 25.0% |
 
 BLIP writes short, fluent web-style captions ("a small bird perched on a branch of a tree",
@@ -176,3 +210,5 @@ style from CUB annotators, so a low BLEU does not mean a wrong caption.
 - Zhang, Isola, Efros. *Colorful Image Colorization.* ECCV 2016.
 - Li, Li, Xiong, Hoi. *BLIP: Bootstrapping Language-Image Pre-training.* ICML 2022.
 - Vedantam et al. *CIDEr: Consensus-based Image Description Evaluation.* CVPR 2015.
+- Rennie et al. *Self-critical Sequence Training for Image Captioning.* CVPR 2017.
+- Luo. *A Better Variant of Self-Critical Sequence Training.* arXiv 2020.

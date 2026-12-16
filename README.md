@@ -20,6 +20,7 @@ folder [`CUB_Team_Models`](https://drive.google.com/drive/folders/1-2r54a3vu1g-D
 | `M2_colorization/unet_effb0_finetune/best_model.pth` | Colorization U-Net with fine-tuned encoder (final model, evaluated on test) |
 | `M2_colorization/unet_effb0_frozen/best_model.pth` | Colorization U-Net with frozen encoder (compared on validation) |
 | `M2_captioning/lstm_attn_effb0/best_model.pth` | Captioning LSTM + attention decoder (final model, evaluated on test) |
+| `M2_captioning/lstm_attn_effb0_cider/best_model.pth` | Captioning CIDEr-D follow-up (same decoder after self-critical training, evaluated on test once) |
 
 ---
 
@@ -158,6 +159,32 @@ python -m src.cli train --task caption --config configs/caption.yaml \
   --checkpoint-dir outputs/checkpoints/caption \
   --tracking-uri sqlite:///outputs/mlflow.db \
   --run-name smoke --epochs 2 --max-train-samples 64 --max-val-samples 32
+```
+
+**CIDEr-D follow-up (improvement on the main result above; `configs/caption_cider.yaml`, details in
+`docs/M2_CAPTION_CIDER.md`):** the same
+decoder and frozen features, but every training caption each epoch, checkpoints chosen by
+validation CIDEr-D, self-critical fine-tuning on a CIDEr-D reward, and decoding settings (beam,
+length penalty, n-gram blocking, optional consensus reranking) chosen on validation only.
+
+Test results (5,794 images, each run evaluated once; `outputs/evaluation/caption/` and
+`outputs/evaluation/caption_cider/`):
+
+| Method | BLEU-4 | ROUGE-L | CIDEr-D |
+|---|---:|---:|---:|
+| Original model, main result (`configs/caption.yaml`, beam 3) | 0.668 | 0.745 | 0.712 |
+| CIDEr-D follow-up, improvement (self-critical training + consensus reranking) | **0.687** | **0.756** | **0.835** |
+| Nearest neighbour baseline (k = 10) | 0.665 | 0.741 | 0.777 |
+| Prior caption baseline | 0.606 | 0.713 | 0.329 |
+| BLIP base, zero-shot | 0.075 | 0.330 | 0.034 |
+
+```bash
+python -m src.cli train --task caption --config configs/caption_cider.yaml        # ~25 min on a T4
+python -m src.caption_rerank --config configs/caption_cider.yaml \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth
+python -m src.cli evaluate --task caption --config configs/caption_cider.yaml --use-decoding-choice \
+  --checkpoint /content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth \
+  --output-dir outputs/evaluation/caption_cider
 ```
 
 **Predict (generate and print a caption for one image):**
@@ -320,8 +347,8 @@ python -m src.cli train --task classification --part p5 --epochs 1 --max-train-s
 
 ## Project Structure
 
-- `configs/`: YAML configurations (`experiment.yaml`, `colorization.yaml`, `colorization_finetune.yaml`, `caption.yaml`, P4/P5 study configs)
-- `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`, `M2_CAPTION_MODEL.md`, `M2_FINAL_EVALUATION.md`)
+- `configs/`: YAML configurations (`experiment.yaml`, `colorization.yaml`, `colorization_finetune.yaml`, `caption.yaml`, `caption_cider.yaml`, P4/P5 study configs)
+- `docs/`: Technical design notes and report documentation (`M2_METRICS.md`, `M2_COLORIZATION_MODEL.md`, `M2_CAPTION_DATA_AND_CLI.md`, `M2_CAPTION_MODEL.md`, `M2_CAPTION_CIDER.md`, `M2_FINAL_EVALUATION.md`)
 - `notebooks/`: Exploratory notebooks
 - `src/cli.py`, `src/predict.py`: Unified CLI and single-image inference entry points
 - `src/caption_inference.py`: Caption decoding (greedy and beam search) used by prediction and evaluation
@@ -351,4 +378,4 @@ python -m src.cli train --task classification --part p5 --epochs 1 --max-train-s
 - **Ahmed Hesham:** Official test evaluation, visualizations, baselines, and open-source benchmarking for both tasks (`src/evaluate_colorization.py`, `src/evaluate_caption.py`, `src/benchmarks/`)
 - **Ahmed Mostafa:** Caption data pipeline (`src/data/caption_dataset.py`, clean caption table, train-only `vocab.json`, length/OOV stats, unit tests) + unified CLI (`src/cli.py`, `src/predict.py`, `configs/caption.yaml`) and `README.md` commands for both tasks
 - **Ahmed Sadek:** Captioning model: LSTM + attention decoder (`src/models/caption_decoder.py`), feature caching and training (`src/training/train_caption.py`), greedy/beam search inference (`src/caption_inference.py`), with tests (`tests/test_caption_model.py`) and design notes (`docs/M2_CAPTION_MODEL.md`)
-- **Marwan Wagih:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`)
+- **Marwan Wagih:** Colorization data pipeline (`src/data/colorization.py`) + colorization and captioning metric functions (`src/metrics_colorization.py`, `src/metrics_caption.py`) with tests; ran the frozen and fine-tuned colorization experiments on Colab (`unet_effb0_frozen`, `unet_effb0_finetune`); CIDEr-D captioning follow-up (`configs/caption_cider.yaml`, `src/training/scst.py`, `src/caption_decoding_search.py`, `src/caption_rerank.py`, `docs/M2_CAPTION_CIDER.md`)
