@@ -57,5 +57,4 @@ Conference on Computer Vision (ECCV), 2024.
 
 ## Figure
 
-`figures/published_benchmark_reference.png` shows the earlier comparison (frozen ResNet18 vs the
-published value). The table above is the current comparison.
+`figures/published_benchmark_reference.png` shows the final P5, the earlier P5 and the published value side by side. The published bar is hatched to mark it as an external reference, not a controlled experiment.
