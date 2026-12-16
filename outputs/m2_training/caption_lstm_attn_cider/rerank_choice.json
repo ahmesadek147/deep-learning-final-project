@@ -1,0 +1,601 @@
+{
+  "selected_by": "validation cider",
+  "split": "validation",
+  "n_images": 1200,
+  "use_rerank": true,
+  "chosen": {
+    "beam_size": 5,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "k": 20,
+    "weight": 2.0
+  },
+  "chosen_scores": {
+    "bleu1": 0.9214953271028037,
+    "bleu2": 0.8482070080731257,
+    "bleu3": 0.77230345272615,
+    "bleu4": 0.6984243452956785,
+    "rouge_l": 0.7669831018030204,
+    "cider": 0.8452336138083323,
+    "distinct": 0.0775
+  },
+  "plain_decoding_val_cider": 0.8373028004491352,
+  "grid": [
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.0,
+      "cider": 0.8359288344887361,
+      "distinct": 0.125
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.5,
+      "cider": 0.8388278450880102,
+      "distinct": 0.08083333333333333
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 1.0,
+      "cider": 0.8434371589965485,
+      "distinct": 0.07916666666666666
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 2.0,
+      "cider": 0.8430362514735303,
+      "distinct": 0.0775
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.0,
+      "cider": 0.8353636542067666,
+      "distinct": 0.10833333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.5,
+      "cider": 0.8364604924051905,
+      "distinct": 0.07833333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 1.0,
+      "cider": 0.8423944452663988,
+      "distinct": 0.07666666666666666
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 2.0,
+      "cider": 0.8452336138083323,
+      "distinct": 0.0775
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.0,
+      "cider": 0.8372552008980019,
+      "distinct": 0.09916666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.5,
+      "cider": 0.8379740160354022,
+      "distinct": 0.07583333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 1.0,
+      "cider": 0.838523309788039,
+      "distinct": 0.07333333333333333
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 2.0,
+      "cider": 0.8417445282081099,
+      "distinct": 0.075
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.0,
+      "cider": 0.8378082778960875,
+      "distinct": 0.10416666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.5,
+      "cider": 0.8383104198127824,
+      "distinct": 0.07416666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 1.0,
+      "cider": 0.8431883807200037,
+      "distinct": 0.07083333333333333
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 2.0,
+      "cider": 0.8378149020243476,
+      "distinct": 0.0725
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.0,
+      "cider": 0.8359288344887361,
+      "distinct": 0.125
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.5,
+      "cider": 0.837098165287148,
+      "distinct": 0.11416666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 1.0,
+      "cider": 0.8399352405782375,
+      "distinct": 0.10333333333333333
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 2.0,
+      "cider": 0.8426830035770166,
+      "distinct": 0.0925
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.0,
+      "cider": 0.8353636542067666,
+      "distinct": 0.10833333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.5,
+      "cider": 0.8391050580590562,
+      "distinct": 0.10083333333333333
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 1.0,
+      "cider": 0.8388161908976328,
+      "distinct": 0.09083333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 2.0,
+      "cider": 0.838004900435939,
+      "distinct": 0.08416666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.0,
+      "cider": 0.8372552008980019,
+      "distinct": 0.09916666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.5,
+      "cider": 0.8372615616057666,
+      "distinct": 0.09333333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 1.0,
+      "cider": 0.8358281356975329,
+      "distinct": 0.085
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 2.0,
+      "cider": 0.8352474435522891,
+      "distinct": 0.07833333333333334
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.0,
+      "cider": 0.8378082778960875,
+      "distinct": 0.10416666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.5,
+      "cider": 0.8368251108712256,
+      "distinct": 0.08666666666666667
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 1.0,
+      "cider": 0.8389747620984449,
+      "distinct": 0.08
+    },
+    {
+      "beam_size": 5,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 2.0,
+      "cider": 0.8385550318172141,
+      "distinct": 0.07916666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.0,
+      "cider": 0.8332672279906869,
+      "distinct": 0.14083333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.5,
+      "cider": 0.8387098038089472,
+      "distinct": 0.08
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 1.0,
+      "cider": 0.8445955131081345,
+      "distinct": 0.07916666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 2.0,
+      "cider": 0.8430362514735303,
+      "distinct": 0.0775
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.0,
+      "cider": 0.8352308517047522,
+      "distinct": 0.12
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.5,
+      "cider": 0.8373323821769212,
+      "distinct": 0.07666666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 1.0,
+      "cider": 0.8425794709729573,
+      "distinct": 0.07583333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 2.0,
+      "cider": 0.8452336138083323,
+      "distinct": 0.0775
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.0,
+      "cider": 0.8345876579789423,
+      "distinct": 0.10916666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.5,
+      "cider": 0.8376999249238283,
+      "distinct": 0.075
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 1.0,
+      "cider": 0.8387643473409977,
+      "distinct": 0.07333333333333333
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 2.0,
+      "cider": 0.8417445282081099,
+      "distinct": 0.075
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.0,
+      "cider": 0.8330645998754941,
+      "distinct": 0.115
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.5,
+      "cider": 0.8391451283189801,
+      "distinct": 0.07333333333333333
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 1.0,
+      "cider": 0.8434294182729623,
+      "distinct": 0.07083333333333333
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 2.0,
+      "cider": 0.8378149020243476,
+      "distinct": 0.0725
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.0,
+      "cider": 0.8332672279906869,
+      "distinct": 0.14083333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 0.5,
+      "cider": 0.8351499874576467,
+      "distinct": 0.12916666666666668
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 1.0,
+      "cider": 0.8377925723147083,
+      "distinct": 0.1125
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 10,
+      "weight": 2.0,
+      "cider": 0.8408965820755526,
+      "distinct": 0.09583333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.0,
+      "cider": 0.8352308517047522,
+      "distinct": 0.12
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 0.5,
+      "cider": 0.8380699079970064,
+      "distinct": 0.1075
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 1.0,
+      "cider": 0.8370688471720372,
+      "distinct": 0.09583333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 20,
+      "weight": 2.0,
+      "cider": 0.8361211498417519,
+      "distinct": 0.085
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.0,
+      "cider": 0.8345876579789423,
+      "distinct": 0.10916666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 0.5,
+      "cider": 0.8340693294381293,
+      "distinct": 0.0975
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 1.0,
+      "cider": 0.833765027327482,
+      "distinct": 0.08666666666666667
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 30,
+      "weight": 2.0,
+      "cider": 0.8342396480598242,
+      "distinct": 0.07916666666666666
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.0,
+      "cider": 0.8330645998754941,
+      "distinct": 0.115
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 0.5,
+      "cider": 0.834054166517506,
+      "distinct": 0.09333333333333334
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 1.0,
+      "cider": 0.8360214889317543,
+      "distinct": 0.08333333333333333
+    },
+    {
+      "beam_size": 8,
+      "length_penalty": 2.0,
+      "no_repeat_ngram_size": 0,
+      "k": 40,
+      "weight": 2.0,
+      "cider": 0.835954317182609,
+      "distinct": 0.08083333333333333
+    }
+  ]
+}

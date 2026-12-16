@@ -1,0 +1,30 @@
+{
+  "what": "paired bootstrap on saved test captions: CIDEr-D follow-up (model_rerank) minus the original run (model_beam3, outputs/evaluation/caption); no new captions were generated",
+  "sentence_bleu4": {
+    "mean_difference": 0.02040640744413255,
+    "ci95": [
+      0.0164327352811992,
+      0.02430699580308269
+    ],
+    "a_better_fraction": 0.26630997583707283,
+    "n_images": 5794
+  },
+  "rouge_l": {
+    "mean_difference": 0.011238771736570355,
+    "ci95": [
+      0.008780792786982343,
+      0.013738362336081245
+    ],
+    "a_better_fraction": 0.2309285467725233,
+    "n_images": 5794
+  },
+  "cider": {
+    "mean_difference": 0.1228266455708966,
+    "ci95": [
+      0.11270789123112242,
+      0.13289670723034516
+    ],
+    "a_better_fraction": 0.33897134967207454,
+    "n_images": 5794
+  }
+}

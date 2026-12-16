@@ -1,0 +1,71 @@
+{
+  "run_dir": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider",
+  "best": {
+    "val_cider": 0.836795090098109,
+    "val_bleu4": 0.6981041762057449,
+    "val_rouge_l": 0.7655015250027272,
+    "epoch": 14,
+    "stage": "self_critical"
+  },
+  "epochs_run": 12,
+  "best_checkpoint": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_model.pth",
+  "mlflow_run_id": "f958df799c2040a0a22e56bce44dc000",
+  "cross_entropy_best": {
+    "val_cider": 0.786122310842166,
+    "val_bleu4": 0.696884721577808,
+    "val_rouge_l": 0.7679232478124438,
+    "val_loss": 2.706268316904704,
+    "epoch": 4,
+    "selection_metric": "cider",
+    "selection_beam_size": 3
+  },
+  "scst": {
+    "best": {
+      "val_cider": 0.836795090098109,
+      "val_bleu4": 0.6981041762057449,
+      "val_rouge_l": 0.7655015250027272,
+      "epoch": 14,
+      "stage": "self_critical"
+    },
+    "epochs_run": 20,
+    "cross_entropy_checkpoint": "/content/drive/MyDrive/CUB_Team_Models/M2_captioning/lstm_attn_effb0_cider/best_xe.pth"
+  },
+  "decoding_comparison": {
+    "greedy": {
+      "bleu1": 0.9211218836565097,
+      "bleu2": 0.8478260498005902,
+      "bleu3": 0.7718451507919957,
+      "bleu4": 0.6977885548370804,
+      "rouge_l": 0.7650984860663549,
+      "cider": 0.8349190449167985,
+      "distinct": 0.07916666666666666
+    },
+    "beam3": {
+      "bleu1": 0.9212494805374706,
+      "bleu2": 0.8480308826883712,
+      "bleu3": 0.772079030356266,
+      "bleu4": 0.6981041762057449,
+      "rouge_l": 0.7655015250027272,
+      "cider": 0.836795090098109,
+      "distinct": 0.0775
+    }
+  },
+  "decoding_choice": {
+    "chosen": {
+      "beam_size": 3,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0
+    },
+    "validation_scores": {
+      "bleu1": 0.9212603878116343,
+      "bleu2": 0.848094925215271,
+      "bleu3": 0.772242138653776,
+      "bleu4": 0.6983697479041061,
+      "rouge_l": 0.7656388876400897,
+      "cider": 0.8373028004491352,
+      "distinct": 0.0775,
+      "mean_words": 12.033333333333333,
+      "seconds": 5.8
+    }
+  }
+}
