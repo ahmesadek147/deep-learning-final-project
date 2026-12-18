@@ -1,4 +1,4 @@
-"""Colorization metrics for Milestone 2 (Task 2.1).
+"""Colorization metrics for Milestone 2 (Task 2.1)
 
 All functions take RGB images in [0, 1] as tensors (or numpy arrays) with
 shape (3, H, W) or (B, 3, H, W), i.e. after ``lab_to_rgb``. Scores are
